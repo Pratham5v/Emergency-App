@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EmergencyReadiness } from "../emergency-readiness";
 import { AlertActions } from "./alert-actions";
 import "./incident.css";
 
@@ -7,6 +8,7 @@ export const metadata: Metadata = { title: "Active alert" };
 export default function ActiveAlert() {
   return (
     <main className="screen incident">
+      <EmergencyReadiness />
       <header className="incident-banner">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

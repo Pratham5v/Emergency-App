@@ -1,4 +1,7 @@
 .incident { padding-top: 18px; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+.incident .readiness { margin: 0 0 13px; }
+.incident .readiness svg { width: 15px; height: 15px; }
+
 .incident-banner {
   display: flex;
   align-items: center;

@@ -60,11 +60,11 @@ export function SosCountdown() {
         <p className="countdown-call-status" role="status">
           {callPreview ? "Calling 112. The SOS countdown is still running." : null}
         </p>
-        <button type="button" className="countdown-cancel" onClick={() => finish("/")}>
-          Cancel
+        <button type="button" className="countdown-send" onClick={() => finish("/active-alert")}>
+          Send now
         </button>
         <div className="countdown-secondary">
-          <button type="button" onClick={() => finish("/active-alert")}>Send now</button>
+          <button type="button" className="countdown-cancel" onClick={() => finish("/")}>Cancel</button>
           <button type="button" className="countdown-call" onClick={() => setCallPreview(true)}>Call 112</button>
         </div>
       </div>
