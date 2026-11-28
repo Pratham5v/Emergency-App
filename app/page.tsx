@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { DemoNote } from "./demo-note";
+import { HomeTools } from "./home-tools";
+import { TabBar } from "./tab-bar";
 
 export default function Home() {
   return (
-    <main className="screen">
+    <main className="screen home-screen">
       <header className="top">
         <span className="name">Emergency app</span>
         <button className="language" disabled><b>EN</b> Language</button>
@@ -63,12 +65,9 @@ export default function Home() {
         </button>
       </div>
 
-      <footer className="bottom">
-        <button disabled>Nearby help</button>
-        <button disabled>Plan a trip</button>
-        <button disabled>Practice</button>
-      </footer>
+      <HomeTools />
       <DemoNote />
+      <TabBar current="/" />
     </main>
   );
 }
