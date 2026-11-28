@@ -1,0 +1,72 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { DemoNote } from "../demo-note";
+import { sosCountdownSeconds } from "../safety-options";
+
+const countdownMs = sosCountdownSeconds * 1000;
+
+export function SosCountdown() {
+  const router = useRouter();
+  const finished = useRef(false);
+  const [remaining, setRemaining] = useState(sosCountdownSeconds);
+  const [callPreview, setCallPreview] = useState(false);
+
+  const finish = useCallback((destination: "/" | "/active-alert") => {
+    if (finished.current) return;
+    finished.current = true;
+    router.replace(destination);
+  }, [router]);
+
+  useEffect(() => {
+    const deadline = performance.now() + countdownMs;
+
+    const update = () => {
+      if (finished.current) return;
+      setRemaining(Math.max(0, Math.ceil((deadline - performance.now()) / 1000)));
+    };
+
+    const refresh = window.setInterval(update, 100);
+    const expiry = window.setTimeout(() => {
+      setRemaining(0);
+      finish("/active-alert");
+    }, countdownMs);
+
+    return () => {
+      window.clearInterval(refresh);
+      window.clearTimeout(expiry);
+    };
+  }, [finish]);
+
+  return (
+    <main className="screen countdown-screen">
+      <header className="countdown-banner">
+        <span aria-hidden="true" />
+        Red Signal countdown
+      </header>
+
+      <div className="countdown-body">
+        <h1>Sending SOS in</h1>
+        <div className="countdown-dial" role="timer" aria-label="Seconds until SOS">
+          <span>{remaining}</span>
+        </div>
+        <p>Aditi will receive your SOS and last known location.</p>
+      </div>
+
+      <div className="countdown-actions" aria-label="Countdown actions">
+        <p className="countdown-call-status" role="status">
+          {callPreview ? "Demo call to 112. The SOS countdown is still running." : null}
+        </p>
+        <button type="button" className="countdown-cancel" onClick={() => finish("/")}>
+          Cancel
+        </button>
+        <div className="countdown-secondary">
+          <button type="button" onClick={() => finish("/active-alert")}>Send now</button>
+          <button type="button" className="countdown-call" onClick={() => setCallPreview(true)}>Call 112</button>
+        </div>
+      </div>
+      <DemoNote />
+    </main>
+  );
+}

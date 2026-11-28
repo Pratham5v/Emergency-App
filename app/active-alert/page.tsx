@@ -7,15 +7,15 @@ export const metadata: Metadata = { title: "Active alert" };
 export default function ActiveAlert() {
   return (
     <main className="screen incident">
-      <header className="top">
-        <span className="incident-brand">Emergency app</span>
-        <span className="incident-status">
-          <span className="dot hot" aria-hidden="true" />Alert active
-        </span>
+      <header className="incident-banner">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 7v6m0 4h.01" />
+        </svg>
+        <strong>Red Signal active</strong>
       </header>
 
       <div className="incident-hero">
-        <p className="signal-tag">Red Signal</p>
         <h1>Aditi is<br />responding.</h1>
       </div>
 

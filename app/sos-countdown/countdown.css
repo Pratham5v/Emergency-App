@@ -1,0 +1,95 @@
+.screen.countdown-screen {
+  min-height: 100svh;
+  padding-block: 18px max(24px, env(safe-area-inset-bottom));
+}
+
+.countdown-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: #8f2026;
+  color: #fff;
+  font: 700 22px/1.15 var(--display);
+}
+
+.countdown-banner span {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.countdown-body {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding-block: clamp(16px, 4svh, 38px);
+  text-align: center;
+}
+
+.countdown-body h1 { font: 700 clamp(23px, 7vw, 28px)/1.1 var(--display); }
+
+.countdown-dial {
+  display: grid;
+  place-items: center;
+  width: clamp(120px, 26svh, 210px);
+  aspect-ratio: 1;
+  border: 2px solid #d9958c;
+  border-radius: 50%;
+  background: #faece8;
+  color: var(--red);
+  font: 700 clamp(72px, 16svh, 117px)/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown-body p {
+  max-width: 27ch;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.countdown-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.countdown-call-status {
+  min-height: 38px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.countdown-actions button {
+  padding: 10px;
+  border-radius: 8px;
+  font: 700 18px/1.15 var(--display);
+  text-align: center;
+  cursor: pointer;
+}
+
+.countdown-actions button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.countdown-cancel {
+  min-height: 72px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.countdown-secondary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.countdown-secondary button { min-height: 58px; border: 1px solid #8c978d; }
+.countdown-secondary .countdown-call { border-color: var(--red); color: var(--red); }
+.countdown-screen .demo-note { margin-top: 10px; }
