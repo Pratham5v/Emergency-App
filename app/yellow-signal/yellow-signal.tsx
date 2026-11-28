@@ -7,10 +7,8 @@ import { contacts } from "../quick-contact/contacts";
 import { useTripDetails } from "../trip/trip-details";
 import {
   confirmYellowCheckIn,
-  continueYellowSignal,
   endYellowSignal,
   formatCheckInTime,
-  getYellowPhase,
   useYellowSignal,
 } from "./session";
 
@@ -41,13 +39,12 @@ function formatEta(arrival: string) {
 }
 
 export function YellowSignal() {
-  const { session, now } = useYellowSignal();
+  const { session, now, schedule } = useYellowSignal();
   const trip = useTripDetails() ?? defaultRoute;
   const [ended, setEnded] = useState(false);
   const [message, setMessage] = useState("");
-  const phase = session?.confirmation ? "confirmed" :
-    session && now !== null ? getYellowPhase(session, now) : null;
-  const nextCheckIn = session && now !== null ? formatCheckInTime(session.checkInAt, now) : "";
+  const phase = schedule?.phase;
+  const nextCheckIn = schedule && now !== null ? formatCheckInTime(schedule.checkInAt, now) : "";
 
   return (
     <main className="screen yellow-screen">
@@ -74,31 +71,23 @@ export function YellowSignal() {
               <>
                 <h2 aria-live="polite">Check-in missed</h2>
                 <p>Alert sent to {primary.name} and {backup.name}, asking them to call you.</p>
-              </>
-            ) : phase === "confirmed" ? (
-              <>
-                <h2 aria-live="polite">Check-in confirmed</h2>
-                <p>{session.confirmation === "late" ?
-                  `${primary.name} and ${backup.name} were notified that you checked in.` :
-                  "Continue monitoring or end Yellow Signal."}</p>
+                <p>Next safety check-in {nextCheckIn.toLowerCase()}.</p>
               </>
             ) : (
               <>
                 <p className="yellow-check-in-label">Next safety check-in</p>
                 <h2>{nextCheckIn || `In ${session.intervalMinutes} ${session.intervalMinutes === 1 ? "minute" : "minutes"}`}</h2>
-                <p>We’ll ask if you’re okay. Check-ins repeat every {session.intervalMinutes} {session.intervalMinutes === 1 ? "minute" : "minutes"}.</p>
+                <p>{session.lastCheckIn === "late" ?
+                  `${primary.name} and ${backup.name} were notified that you checked in.` :
+                  session.lastCheckIn ? "Check-in confirmed." : "We\u2019ll ask if you\u2019re okay."}</p>
               </>
             )}
           </section>
 
           <div className="yellow-session-actions">
-            {phase === "confirmed" ?
-              <button className="yellow-main-action" type="button" onClick={() => continueYellowSignal(session.intervalMinutes)}>
-                <Icon name="check" />Continue monitoring
-              </button> :
-              <button className="yellow-main-action" type="button" onClick={() => confirmYellowCheckIn(session)}>
-                <Icon name="check" />{phase === "due" || phase === "missed" ? "I’m okay" : "Check in now"}
-              </button>}
+            <button className="yellow-main-action" type="button" onClick={() => confirmYellowCheckIn(session)}>
+              <Icon name="check" />{phase === "due" || phase === "missed" ? "Continue the mentorship" : "Check in now"}
+            </button>
             <Link href="/sos-countdown?from=yellow" replace className="yellow-red-action">
               <Icon name="sos" />Activate Red SOS
             </Link>

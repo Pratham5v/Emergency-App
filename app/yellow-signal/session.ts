@@ -11,7 +11,7 @@ const fallback = new Map<string, string>();
 export type YellowSession = {
   intervalMinutes: number;
   checkInAt: number;
-  confirmation?: "on-time" | "late";
+  lastCheckIn?: "on-time" | "late";
 };
 
 function subscribe(callback: () => void) {
@@ -66,9 +66,18 @@ function readSerializedSession() {
 function parseSession(raw: string | null): YellowSession | null {
   if (!raw) return null;
   try {
-    const data = JSON.parse(raw) as YellowSession | null;
+    const data = JSON.parse(raw) as (YellowSession & { confirmation?: YellowSession["lastCheckIn"] }) | null;
     if (data && Number.isInteger(data.intervalMinutes) && data.intervalMinutes >= 1 &&
-      data.intervalMinutes <= 30 && Number.isFinite(data.checkInAt)) return data;
+      data.intervalMinutes <= 30 && Number.isFinite(data.checkInAt)) {
+      if (data.confirmation && !data.lastCheckIn) {
+        return {
+          intervalMinutes: data.intervalMinutes,
+          checkInAt: data.checkInAt + data.intervalMinutes * 60_000,
+          lastCheckIn: data.confirmation,
+        };
+      }
+      return data;
+    }
   } catch {
     // An unreadable demo session can be replaced by a new one from Home.
   }
@@ -80,26 +89,35 @@ function writeSession(session: YellowSession) {
 }
 
 export function startYellowSignal() {
-  if (!parseSession(readSerializedSession())) continueYellowSignal(readInterval());
-}
-
-export function continueYellowSignal(intervalMinutes: number) {
+  if (parseSession(readSerializedSession())) return;
+  const intervalMinutes = readInterval();
   writeSession({ intervalMinutes, checkInAt: Date.now() + intervalMinutes * 60_000 });
 }
 
 export function confirmYellowCheckIn(session: YellowSession) {
-  const confirmation = getYellowPhase(session, Date.now()) === "missed" ? "late" : "on-time";
-  writeSession({ ...session, confirmation });
+  const now = Date.now();
+  writeSession({
+    intervalMinutes: session.intervalMinutes,
+    checkInAt: now + session.intervalMinutes * 60_000,
+    lastCheckIn: now >= session.checkInAt + responseWindowMs ? "late" : "on-time",
+  });
 }
 
 export function endYellowSignal() {
   write(sessionKey, null);
 }
 
-export function getYellowPhase(session: YellowSession, now: number) {
-  if (session.confirmation) return "confirmed";
-  if (now >= session.checkInAt + responseWindowMs) return "missed";
-  return now >= session.checkInAt ? "due" : "monitoring";
+export function getYellowSchedule(session: YellowSession, now: number): {
+  phase: "monitoring" | "due" | "missed";
+  checkInAt: number;
+} {
+  const elapsed = now - session.checkInAt;
+  if (elapsed < 0) return { phase: "monitoring", checkInAt: session.checkInAt };
+
+  const cycle = session.intervalMinutes * 60_000 + responseWindowMs;
+  const currentCheckIn = session.checkInAt + Math.floor(elapsed / cycle) * cycle;
+  if (now < currentCheckIn + responseWindowMs) return { phase: "due", checkInAt: currentCheckIn };
+  return { phase: "missed", checkInAt: currentCheckIn + cycle };
 }
 
 export function formatCheckInTime(deadline: number, now: number) {
@@ -116,7 +134,7 @@ export function useYellowSignal() {
 
   useEffect(() => {
     const active = parseSession(raw);
-    if (!active || active.confirmation) return;
+    if (!active) return;
     let timer: number;
 
     function update() {
@@ -124,11 +142,11 @@ export function useYellowSignal() {
       if (!active) return;
       const time = Date.now();
       setNow(time);
-      const untilCheckIn = active.checkInAt - time;
-      const untilMissed = untilCheckIn + responseWindowMs;
-      if (untilMissed <= 0) return;
-      const next = untilCheckIn > 60_000 ? untilCheckIn % 60_000 || 60_000 :
-        untilCheckIn === 60_000 ? 1 : untilCheckIn > 0 ? untilCheckIn : untilMissed;
+      const schedule = getYellowSchedule(active, time);
+      const untilCheckIn = schedule.checkInAt - time;
+      const next = schedule.phase === "due" ? untilCheckIn + responseWindowMs :
+        untilCheckIn > 60_000 ? untilCheckIn % 60_000 || 60_000 :
+        untilCheckIn === 60_000 ? 1 : untilCheckIn;
       timer = window.setTimeout(update, next);
     }
 
@@ -142,5 +160,6 @@ export function useYellowSignal() {
     };
   }, [raw]);
 
-  return { session, now };
+  const schedule = session && now !== null ? getYellowSchedule(session, now) : null;
+  return { session, now, schedule };
 }

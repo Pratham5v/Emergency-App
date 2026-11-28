@@ -1,17 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { formatCheckInTime, getYellowPhase, startYellowSignal, useYellowSignal } from "./session";
+import { formatCheckInTime, startYellowSignal, useYellowSignal } from "./session";
 
 export function YellowSignalEntry() {
   const router = useRouter();
-  const { session, now } = useYellowSignal();
-  const phase = session?.confirmation ? "confirmed" :
-    session && now !== null ? getYellowPhase(session, now) : null;
+  const { session, now, schedule } = useYellowSignal();
+  const phase = schedule?.phase;
   const primaryText = !session ? "Check on me" : phase === "due" ? "Are you okay?" :
-    phase === "missed" ? "Check-in missed" : phase === "confirmed" ? "Check-in confirmed" : "Check-in running";
-  const description = !session ? "You can ask for help before you’re sure." :
-    phase === "monitoring" && now !== null ? `Next check-in ${formatCheckInTime(session.checkInAt, now)}` :
+    phase === "missed" ? "Check-in missed" : "Check-in running";
+  const description = !session ? "You can ask for help before you\u2019re sure." :
+    schedule && phase !== "due" && now !== null ? "Next check-in " + formatCheckInTime(schedule.checkInAt, now).toLowerCase() :
     "Open your Yellow Signal session.";
 
   return (
