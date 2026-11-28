@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { HelpMessage } from "../help-message";
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 function Icon({ children }: { children: ReactNode }) {
@@ -97,9 +96,13 @@ export function AlertActions() {
         <p id="safe-explanation">Closes the alert and stops location sharing.</p>
       </footer>
 
-      <HelpMessage dialogRef={nearbyDialog} />
+      <dialog className="incident-dialog" ref={nearbyDialog} aria-labelledby="nearby-message">
+        <h2 id="nearby-message">I need help.</h2>
+        <p>I can’t speak right now. Please stay with me.</p>
+        <form method="dialog"><button type="submit">Back to alert</button></form>
+      </dialog>
 
-      <dialog className="app-dialog" ref={endDialog} aria-labelledby="end-title">
+      <dialog className="incident-dialog" ref={endDialog} aria-labelledby="end-title">
         <h2 id="end-title">End the alert?</h2>
         <p>This closes the alert and stops location sharing.</p>
         <form method="dialog">
