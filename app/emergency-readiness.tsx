@@ -1,4 +1,10 @@
+"use client";
+
+import { primaryContacts } from "./quick-contact/contacts";
+import { usePreferences } from "./settings/preferences";
+
 export function EmergencyReadiness() {
+  const { contacts } = usePreferences();
   return (
     <dl className="readiness" aria-label="Emergency readiness">
       <div className="needs">
@@ -20,7 +26,7 @@ export function EmergencyReadiness() {
           <circle cx="6" cy="5" r="2.3" />
           <path d="M1.6 13v-1.2c0-1.7 1.5-2.9 4.4-2.9 1 0 1.8.1 2.5.4m1 2.1 1.4 1.4 3.4-3.5" />
         </svg>
-        <div><dt>Contacts</dt><dd>Ready</dd></div>
+        <div><dt>Contacts</dt><dd>{primaryContacts(contacts).length ? "Ready" : "Needs setup"}</dd></div>
       </div>
     </dl>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useAlertRecipients } from "./alert-recipient";
 import { HelpMessage } from "../help-message";
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 
@@ -23,6 +24,9 @@ function PhoneIcon() {
 
 export function AlertActions() {
   const router = useRouter();
+  const [firstRecipient] = useAlertRecipients();
+  const recipient = firstRecipient?.name;
+  const closeAlert = () => router.replace(new URLSearchParams(location.search).get("practice") === "1" ? "/settings" : "/");
   const nearbyDialog = useRef<HTMLDialogElement>(null);
   const endDialog = useRef<HTMLDialogElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -54,7 +58,7 @@ export function AlertActions() {
     if (gesture?.pointerId !== event.pointerId) return;
     resetSlide();
     if (event.clientX - gesture.start >= gesture.travel * 0.9) {
-      router.replace("/");
+      closeAlert();
     }
   }
 
@@ -77,7 +81,7 @@ export function AlertActions() {
             Call Metro security
           </button>
           <button type="button" className="incident-action" disabled>
-            <PhoneIcon /> Call Aditi
+            <PhoneIcon /> {recipient ? `Call ${recipient}` : "Call trusted contact"}
           </button>
         </div>
       </section>
@@ -106,7 +110,7 @@ export function AlertActions() {
           <button type="submit" autoFocus>Keep alert active</button>
           <button type="button" onClick={() => {
             endDialog.current?.close();
-            router.replace("/");
+            closeAlert();
           }}>End alert</button>
         </form>
       </dialog>

@@ -93,3 +93,5 @@
 .countdown-secondary button { min-height: 58px; }
 .countdown-cancel { background: var(--ink); color: #fff; }
 .countdown-call { border: 1px solid var(--red); color: var(--red); }
+
+.countdown-body .countdown-message { padding: 8px 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }

@@ -2,26 +2,43 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { sosCountdownSeconds } from "../safety-options";
-import { endYellowSignal } from "../yellow-signal/session";
-
-const countdownMs = sosCountdownSeconds * 1000;
+import { defaults, getPreferences } from "../settings/preferences";
+import { rememberAlertRecipients } from "../active-alert/alert-recipient";
+import { formatContactNames, primaryContacts } from "../quick-contact/contacts";
+import { endYellowSignal, getYellowContacts } from "../yellow-signal/session";
 
 export function SosCountdown() {
   const router = useRouter();
   const finished = useRef(false);
-  const [remaining, setRemaining] = useState(sosCountdownSeconds);
+  const recipients = useRef(primaryContacts(defaults.contacts));
+  const [remaining, setRemaining] = useState(defaults.sosSeconds);
+  const [details, setDetails] = useState({ name: formatContactNames(primaryContacts(defaults.contacts)), message: defaults.sosMessage });
   const [callPreview, setCallPreview] = useState(false);
 
   const finish = useCallback((destination: "/" | "/active-alert") => {
     if (finished.current) return;
     finished.current = true;
-    const fromYellow = new URLSearchParams(window.location.search).get("from") === "yellow";
+    const params = new URLSearchParams(window.location.search);
+    const fromYellow = params.get("from") === "yellow";
+    const practice = params.get("practice") === "1";
     if (fromYellow && destination === "/active-alert") endYellowSignal();
-    router.replace(fromYellow && destination === "/" ? "/yellow-signal" : destination);
+    if (destination === "/active-alert") {
+      rememberAlertRecipients(recipients.current, practice);
+      router.replace(practice ? "/active-alert?practice=1" : destination);
+    } else {
+      router.replace(practice ? "/settings" : fromYellow ? "/yellow-signal" : "/");
+    }
   }, [router]);
 
   useEffect(() => {
+    const options = getPreferences();
+    const fromYellow = new URLSearchParams(location.search).get("from") === "yellow";
+    const contacts = (fromYellow ? getYellowContacts() : undefined) ?? options.contacts;
+    recipients.current = primaryContacts(contacts);
+    const name = formatContactNames(recipients.current);
+    setDetails({ name, message: options.sosMessage });
+    setRemaining(options.sosSeconds);
+    const countdownMs = options.sosSeconds * 1000;
     const deadline = performance.now() + countdownMs;
 
     const update = () => {
@@ -53,7 +70,8 @@ export function SosCountdown() {
         <div className="countdown-dial" role="timer" aria-label="Seconds until SOS">
           <span>{remaining}</span>
         </div>
-        <p>Aditi will receive your SOS and last known location.</p>
+        <p>{details.name ? `${details.name} will receive your SOS and last known location.` : "No primary contacts are configured."}</p>
+        <p className="countdown-message">{details.message}</p>
       </div>
 
       <div className="countdown-actions" aria-label="Countdown actions">

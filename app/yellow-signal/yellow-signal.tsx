@@ -1,18 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmergencyReadiness } from "../emergency-readiness";
-import { contacts } from "../quick-contact/contacts";
+import { formatContactNames, primaryContacts } from "../quick-contact/contacts";
+import { usePreferences } from "../settings/preferences";
 import { useTripDetails } from "../trip/trip-details";
 import {
   confirmYellowCheckIn,
   endYellowSignal,
   formatCheckInTime,
   useYellowSignal,
+  startYellowSignal,
 } from "./session";
 
-const [primary, backup] = contacts;
 const defaultRoute = { origin: "Vishwavidyalaya", destination: "GTB Nagar", arrival: "18:54" };
 const messages = ["Please text me", "Stay with me", "I feel unsafe"];
 const icons = {
@@ -38,8 +39,18 @@ function formatEta(arrival: string) {
   return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-export function YellowSignal() {
-  const { session, now, schedule } = useYellowSignal();
+export function YellowSignal({ practice = false }: { practice?: boolean }) {
+  const { session, now, schedule } = useYellowSignal(practice);
+  useEffect(() => {
+    if (!practice) return;
+    startYellowSignal(true);
+    return () => endYellowSignal(true);
+  }, [practice]);
+  const { contacts, reminders } = usePreferences();
+  const participants = session?.contacts ?? contacts;
+  const primaries = primaryContacts(participants);
+  const primary = formatContactNames(primaries);
+  const recipients = formatContactNames(participants);
   const trip = useTripDetails() ?? defaultRoute;
   const [ended, setEnded] = useState(false);
   const [message, setMessage] = useState("");
@@ -51,13 +62,13 @@ export function YellowSignal() {
       <EmergencyReadiness />
       <header className="yellow-banner">
         <span className="yellow-banner-mark"><Icon name="clock" /></span>
-        <h1>{session ? "Yellow Signal active" : ended ? "Yellow Signal ended" : "Yellow Signal is off"}</h1>
+        <h1>{session ? (practice ? "Practice check-in" : "Yellow Signal active") : ended ? "Yellow Signal ended" : "Yellow Signal is off"}</h1>
       </header>
 
       {!session ? (
         <>
           <p className="yellow-closed-summary">{ended ? "The check-in timer and location sharing have stopped." : "Start a safety check-in from Home."}</p>
-          <div className="yellow-session-actions"><Link href="/" className="yellow-main-action">Back to Home</Link></div>
+          <div className="yellow-session-actions"><Link href={practice ? "/settings" : "/"} className="yellow-main-action">{practice ? "Back to Settings" : "Back to Home"}</Link></div>
         </>
       ) : (
         <>
@@ -65,41 +76,41 @@ export function YellowSignal() {
             {phase === "due" ? (
               <>
                 <h2 aria-live="polite">Are you okay?</h2>
-                <p>Please check in now. We’ll notify {primary.name} and {backup.name} if you don’t answer.</p>
+                <p>{reminders && <strong>Safety reminder. </strong>}Please check in now. {recipients ? `We’ll notify ${recipients} if you don’t answer.` : "Add a trusted contact for future check-ins."}</p>
               </>
             ) : phase === "missed" ? (
               <>
                 <h2 aria-live="polite">Check-in missed</h2>
-                <p>Alert sent to {primary.name} and {backup.name}, asking them to call you.</p>
-                <p>Next safety check-in {nextCheckIn.toLowerCase()}.</p>
+                <p>{practice ? "Practice check-in. No alert is sent." : recipients ? `Alert sent to ${recipients}, asking them to call you.` : "No trusted contacts were selected for this session."}</p>
+                <p>Next safety check-in {practice ? "in a few seconds" : nextCheckIn.toLowerCase()}.</p>
               </>
             ) : (
               <>
                 <p className="yellow-check-in-label">Next safety check-in</p>
-                <h2>{nextCheckIn || `In ${session.intervalMinutes} ${session.intervalMinutes === 1 ? "minute" : "minutes"}`}</h2>
-                <p>{session.lastCheckIn === "late" ?
-                  `${primary.name} and ${backup.name} were notified that you checked in.` :
+                <h2>{practice ? "In a few seconds" : nextCheckIn || `In ${session.intervalMinutes} ${session.intervalMinutes === 1 ? "minute" : "minutes"}`}</h2>
+                <p>{session.lastCheckIn === "late" && recipients ?
+                  `${recipients} ${participants.length === 1 ? "was" : "were"} notified that you checked in.` :
                   session.lastCheckIn ? "Check-in confirmed." : "We\u2019ll ask if you\u2019re okay."}</p>
               </>
             )}
           </section>
 
           <div className="yellow-session-actions">
-            <button className="yellow-main-action" type="button" onClick={() => confirmYellowCheckIn(session)}>
+            <button className="yellow-main-action" type="button" onClick={() => confirmYellowCheckIn(session, practice)}>
               <Icon name="check" />{phase === "due" || phase === "missed" ? "Continue the mentorship" : "Check in now"}
             </button>
-            <Link href="/sos-countdown?from=yellow" replace className="yellow-red-action">
+            <Link href={practice ? "/sos-countdown?practice=1" : "/sos-countdown?from=yellow"} replace className="yellow-red-action">
               <Icon name="sos" />Activate Red SOS
             </Link>
           </div>
 
           <section className="yellow-context" aria-label="Session details">
             <div className="yellow-context-card yellow-contact-card">
-              <span className="yellow-context-icon yellow-avatar" aria-hidden="true">{primary.name[0]}</span>
-              <span><b>{primary.name} is with you</b><small>{primary.role}</small></span>
-              <Link href="/quick-contact/walkie-talkie?from=yellow" className="yellow-push-to-talk">
+              <span className="yellow-context-icon yellow-avatar" aria-hidden="true">{primary?.[0] ?? "–"}</span>
+              <span><b>{primary ? `${primary} ${primaries.length > 1 ? "are" : "is"} with you` : "No primary contacts"}</b><small>{primary ? (primaries.length > 1 ? "Primary contacts" : "Primary contact") : "Manage contacts in Settings"}</small></span>
+              {primary && <Link href={practice ? "/quick-contact/walkie-talkie?practice=1" : "/quick-contact/walkie-talkie?from=yellow"} className="yellow-push-to-talk">
                 <Icon name="mic" />Push to talk
-              </Link>
+              </Link>}
             </div>
             <div className="yellow-context-card">
               <span className="yellow-context-icon"><Icon name="trip" /></span>
@@ -111,24 +122,24 @@ export function YellowSignal() {
             </div>
             <div className="yellow-context-card">
               <span className="yellow-context-icon"><Icon name="pin" /></span>
-              <span><b>{primary.name} can see your location</b><small>Shared until Yellow Signal ends</small></span>
+              <span><b>{primary ? `${primary} can see your location` : "Location sharing off"}</b><small>{primary ? "Shared until Yellow Signal ends" : "No recipients"}</small></span>
             </div>
           </section>
 
           <section className="yellow-messages" aria-labelledby="yellow-messages-title">
-            <h2 id="yellow-messages-title">Quick messages <small>To {primary.name}</small></h2>
+            <h2 id="yellow-messages-title">Quick messages <small>{primary ? `To ${primary}` : "No recipient"}</small></h2>
             <div className="yellow-message-buttons">
               {messages.map(text => (
-                <button key={text} type="button" onClick={() => setMessage(text)}>{text}</button>
+                <button key={text} type="button" disabled={!primary} onClick={() => setMessage(text)}>{text}</button>
               ))}
             </div>
             <p className="yellow-message-status" role="status">
-              {message && `Sent to ${primary.name}: “${message}”`}
+              {message && `Sent to ${primary}: “${message}”`}
             </p>
           </section>
           <footer className="yellow-session-footer">
-            <Link href="/">Back to Home</Link>
-            <button type="button" onClick={() => { setEnded(true); endYellowSignal(); }}>End Yellow Signal</button>
+            <Link href={practice ? "/settings" : "/"}>{practice ? "Back to Settings" : "Back to Home"}</Link>
+            <button type="button" onClick={() => { setEnded(true); endYellowSignal(practice); }}>End Yellow Signal</button>
           </footer>
         </>
       )}

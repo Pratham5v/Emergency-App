@@ -17,7 +17,7 @@ export default function Home() {
 
       <div className="sos-area">
         <span className="ring" aria-hidden="true" />
-        <Link className="sos" href="/sos-countdown" aria-label="SOS, start five-second countdown">
+        <Link className="sos" href="/sos-countdown" aria-label="SOS, start countdown">
           <strong>SOS</strong>
           <span>Alert trusted contacts</span>
         </Link>

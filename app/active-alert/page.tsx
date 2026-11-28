@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { EmergencyReadiness } from "../emergency-readiness";
+import { AlertRecipient } from "./alert-recipient";
 import { AlertActions } from "./alert-actions";
 import "./incident.css";
 
@@ -17,14 +18,7 @@ export default function ActiveAlert() {
         <strong>Red Signal active</strong>
       </header>
 
-      <div className="incident-hero">
-        <h1>Aditi is<br />responding.</h1>
-      </div>
-
-      <section className="activity-entry" aria-label="Alert activity">
-        <p className="activity-title">Aditi acknowledged your alert</p>
-        <p>Alert sent 6:43 PM · Acknowledged 6:44 PM</p>
-      </section>
+      <AlertRecipient />
 
       <div className="incident-location">
         <div><p>Last location shared</p><b>Vishwavidyalaya Metro</b></div>
