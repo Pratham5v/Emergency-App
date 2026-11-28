@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sosCountdownSeconds } from "../safety-options";
+import { endYellowSignal } from "../yellow-signal/session";
 
 const countdownMs = sosCountdownSeconds * 1000;
 
@@ -15,7 +16,9 @@ export function SosCountdown() {
   const finish = useCallback((destination: "/" | "/active-alert") => {
     if (finished.current) return;
     finished.current = true;
-    router.replace(destination);
+    const fromYellow = new URLSearchParams(window.location.search).get("from") === "yellow";
+    if (fromYellow && destination === "/active-alert") endYellowSignal();
+    router.replace(fromYellow && destination === "/" ? "/yellow-signal" : destination);
   }, [router]);
 
   useEffect(() => {

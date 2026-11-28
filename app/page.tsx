@@ -2,6 +2,7 @@ import Link from "next/link";
 import { EmergencyReadiness } from "./emergency-readiness";
 import { HomeTools } from "./home-tools";
 import { TabBar } from "./tab-bar";
+import { YellowSignalEntry } from "./yellow-signal/yellow-entry";
 import "./home.css";
 
 export default function Home() {
@@ -36,23 +37,7 @@ export default function Home() {
         <HomeTools />
       </section>
 
-      <button className="yellow-signal" type="button" disabled>
-        <span className="yellow-signal-icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 1.5" />
-          </svg>
-        </span>
-        <span className="yellow-signal-copy">
-          <span className="yellow-signal-label">Yellow Signal</span>
-          <b>Check on me</b>
-          <small>You can ask for help before you’re sure.</small>
-        </span>
-        <svg className="home-chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none"
-          stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m9 6 6 6-6 6" />
-        </svg>
-      </button>
+      <YellowSignalEntry />
       <TabBar current="/" />
     </main>
   );

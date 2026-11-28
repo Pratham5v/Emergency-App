@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { contacts } from "../quick-contact/contacts";
 import { quickMessages, sosCountdownSeconds } from "../safety-options";
+import { saveCheckInMinutes, useCheckInMinutes } from "../yellow-signal/session";
 
 const icons = {
   people: "M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2m19 0v-2a4 4 0 0 0-3-3.9M5.5 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0M17 3.2a4 4 0 0 1 0 7.6",
@@ -48,6 +49,7 @@ export function SettingsOverview() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [notifications, setNotifications] = useState(false);
+  const checkInMinutes = useCheckInMinutes();
   const [checkIn, setCheckIn] = useState<"idle" | "prompt" | "done">("idle");
 
   function openPanel(next: Panel) {
@@ -58,6 +60,13 @@ export function SettingsOverview() {
   useEffect(() => {
     if (panel && !dialog.current?.open) dialog.current?.showModal();
   }, [panel]);
+
+  function saveInterval(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    saveCheckInMinutes(Number(fields.get("checkInMinutes")));
+    dialog.current?.close();
+  }
 
   const checks = [
     { id: "location", icon: "location", label: "Location access", state: "Allowed" },
@@ -100,7 +109,7 @@ export function SettingsOverview() {
           <button className="settings-preference" type="button" key={id} aria-haspopup="dialog"
             onClick={() => openPanel(id)}>
             <Icon name={icon} />
-            <span><b>{label}</b><small>{summary}</small></span>
+            <span><b>{label}</b><small>{id === "alerts" ? `${sosCountdownSeconds}-second SOS · Yellow every ${checkInMinutes} min` : summary}</small></span>
             <Icon name="chevron" />
           </button>
         ))}
@@ -131,6 +140,18 @@ export function SettingsOverview() {
                 dialog.current?.close();
               }}>{notifications ? "Turn off notifications" : "Turn on notifications"}</button>
             </div>
+          </>
+        ) : panel === "alerts" ? (
+          <>
+            {detail.alerts}
+            <form onSubmit={saveInterval}>
+              <label>
+                Yellow Signal check-in interval (minutes)
+                <input name="checkInMinutes" type="number" min={1} max={30} step={1} required defaultValue={checkInMinutes} />
+              </label>
+              <small>Applies the next time you start Yellow Signal.</small>
+              <button type="submit" className="dialog-primary">Save check-in interval</button>
+            </form>
           </>
         ) : panel && detail[panel]}
         <form method="dialog"><button type="submit">Close</button></form>
