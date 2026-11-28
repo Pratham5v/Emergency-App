@@ -107,7 +107,7 @@ export function AlertActions() {
           <button type="button" onClick={() => {
             endDialog.current?.close();
             router.replace("/");
-          }}>End demo alert</button>
+          }}>End alert</button>
         </form>
       </dialog>
     </>

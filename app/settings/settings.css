@@ -7,7 +7,6 @@
 }
 
 .settings-header h1 { margin: 0; }
-.settings-header span { color: var(--muted); font-size: 12px; }
 
 .settings-checklist {
   padding: 13px 12px 5px;

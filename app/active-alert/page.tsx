@@ -35,7 +35,6 @@ export default function ActiveAlert() {
       </div>
 
       <AlertActions />
-      <p className="demo-note">Prototype · No calls, alerts or recording</p>
     </main>
   );
 }

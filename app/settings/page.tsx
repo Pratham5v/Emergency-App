@@ -10,7 +10,6 @@ export default function SettingsPage() {
     <main className="screen tools-screen settings-screen">
       <header className="settings-header">
         <h1>Settings</h1>
-        <span>Prototype</span>
       </header>
       <SettingsOverview />
       <TabBar current="/settings" />

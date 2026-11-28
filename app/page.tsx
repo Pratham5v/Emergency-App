@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { DemoNote } from "./demo-note";
 import { EmergencyReadiness } from "./emergency-readiness";
 import { HomeTools } from "./home-tools";
 import { TabBar } from "./tab-bar";
@@ -54,7 +53,6 @@ export default function Home() {
           <path d="m9 6 6 6-6 6" />
         </svg>
       </button>
-      <DemoNote />
       <TabBar current="/" />
     </main>
   );

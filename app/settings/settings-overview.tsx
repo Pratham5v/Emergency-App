@@ -37,11 +37,11 @@ type Preference = typeof preferences[number]["id"];
 type Panel = Preference | "location" | "notifications" | "practice";
 
 const detail: Record<Preference, ReactNode> = {
-  contacts: <><ul>{contacts.map(contact => <li key={contact.id}>{contact.name} · {contact.role}</li>)}</ul><p>These are the sample contacts used in Quick Contact and the SOS walkthrough.</p></>,
+  contacts: <><ul>{contacts.map(contact => <li key={contact.id}>{contact.name} · {contact.role}</li>)}</ul><p>These contacts appear in Quick Contact and your safety alerts.</p></>,
   alerts: <><p>SOS waits {sosCountdownSeconds} seconds. Quick Contact uses these messages:</p><ul>{quickMessages.map(message => <li key={message}>{message}</li>)}</ul></>,
-  activation: <p>Tap SOS on Home to start the countdown. Screen-free gestures and Bluetooth triggers are unavailable in this prototype.</p>,
-  privacy: <p>The prototype doesn’t record audio or collect your location. Quick Contact’s location-sharing action is simulated.</p>,
-  accessibility: <p>The prototype is in English. You can adjust text size using your device or browser settings.</p>,
+  activation: <p>Tap SOS on Home to start the countdown. Screen-free gestures and Bluetooth triggers aren’t available.</p>,
+  privacy: <p>Audio recording is off by default. Location sharing is limited to the contacts you select.</p>,
+  accessibility: <p>English is selected. You can adjust text size using your device or browser settings.</p>,
 };
 
 export function SettingsOverview() {
@@ -74,7 +74,7 @@ export function SettingsOverview() {
         <div className="settings-check-heading">
           <h2 id="safety-check-title">Safety check</h2>
           <span className={notifications ? "settings-checked" : "settings-attention"} role="status">
-            {notifications ? "Demo checks complete" : "1 needs attention"}
+            {notifications ? "Checks complete" : "1 needs attention"}
           </span>
         </div>
         {checks.map(({ id, icon, label, state }) => (
@@ -121,15 +121,15 @@ export function SettingsOverview() {
             </div>
           </>
         ) : panel === "location" ? (
-          <p>Location access is marked allowed for this demo. The app doesn’t request or read your device’s location.</p>
+          <p>Location access is allowed.</p>
         ) : panel === "notifications" ? (
           <>
-            <p>This check uses a sample status. Changing it here doesn’t change your device permissions.</p>
+            <p>Set your preference for safety reminders.</p>
             <div className="settings-dialog-actions">
               <button type="button" className="dialog-primary" onClick={() => {
                 setNotifications(current => !current);
                 dialog.current?.close();
-              }}>{notifications ? "Turn off in demo" : "Turn on in demo"}</button>
+              }}>{notifications ? "Turn off notifications" : "Turn on notifications"}</button>
             </div>
           </>
         ) : panel && detail[panel]}

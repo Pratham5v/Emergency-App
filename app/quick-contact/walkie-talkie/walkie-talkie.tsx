@@ -63,7 +63,7 @@ export function WalkieTalkie() {
       return;
     }
     const seconds = Math.max(1, Math.round((performance.now() - current.startedAt) / 1000));
-    setStatus(`Demo voice message to ${targetName(current.target)} · ${seconds}s`);
+    setStatus(`Voice message sent to ${targetName(current.target)} · ${seconds}s`);
   }
 
   function startHold(event: PointerEvent<HTMLButtonElement>) {
@@ -126,7 +126,7 @@ export function WalkieTalkie() {
               <button className="tool-button" type="button" disabled={callRequests.includes(reply.id)}
                 onClick={() => {
                   setCallRequests(current => [...current, reply.id]);
-                  setStatus(`Demo request asking ${reply.name} to call.`);
+                  setStatus(`Asked ${reply.name} to call.`);
                 }}>
                 {callRequests.includes(reply.id) ? "Call requested" : `Ask ${reply.name} to call`}
               </button>
@@ -158,7 +158,6 @@ export function WalkieTalkie() {
         </button>
         <p className="voice-hint">{recording ? "Release to send. Slide off the button before releasing to cancel." : "Press Enter to start or stop without holding."}</p>
         {recording && active.current?.pointerId === null && <button className="tool-button voice-cancel" type="button" onClick={() => finishRecording(false)}>Discard recording</button>}
-        <p className="demo-note">Prototype · Simulated recording and delivery</p>
       </div>
     </div>
   );

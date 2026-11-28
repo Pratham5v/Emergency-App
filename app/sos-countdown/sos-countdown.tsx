@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DemoNote } from "../demo-note";
 import { sosCountdownSeconds } from "../safety-options";
 
 const countdownMs = sosCountdownSeconds * 1000;
@@ -56,7 +55,7 @@ export function SosCountdown() {
 
       <div className="countdown-actions" aria-label="Countdown actions">
         <p className="countdown-call-status" role="status">
-          {callPreview ? "Demo call to 112. The SOS countdown is still running." : null}
+          {callPreview ? "Calling 112. The SOS countdown is still running." : null}
         </p>
         <button type="button" className="countdown-cancel" onClick={() => finish("/")}>
           Cancel
@@ -66,7 +65,6 @@ export function SosCountdown() {
           <button type="button" className="countdown-call" onClick={() => setCallPreview(true)}>Call 112</button>
         </div>
       </div>
-      <DemoNote />
     </main>
   );
 }

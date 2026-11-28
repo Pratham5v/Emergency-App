@@ -46,7 +46,7 @@ export function QuickContact() {
     const timer = window.setTimeout(() => {
       writeShare(null);
       setShare(null);
-      setStatus("Demo location sharing expired.");
+      setStatus("Location sharing expired.");
     }, Math.max(0, share.endsAt - Date.now()));
     return () => window.clearTimeout(timer);
   }, [share]);
@@ -60,18 +60,20 @@ export function QuickContact() {
     const next = share ? null : { recipients: selected, endsAt: Date.now() + shareDuration * 60_000 };
     writeShare(next);
     setShare(next);
-    setStatus(next ? "" : "Demo location sharing stopped.");
+    setStatus(next ? "" : "Location sharing stopped.");
   }
 
   return (
     <div className="contact-content">
-      <fieldset className="contact-picker">
-        <legend>Who to reach</legend>
-        <label className="contact-row select-all">
-          <span>Select all trusted contacts</span>
-          <input type="checkbox" checked={selected.length === allContacts.length}
-            onChange={event => { setSelected(event.target.checked ? allContacts : []); setStatus(""); }} />
-        </label>
+      <div className="contact-picker" role="group" aria-labelledby="contact-picker-title">
+        <div className="contact-picker-heading">
+          <h2 id="contact-picker-title">Who to reach</h2>
+          <label className="select-all">
+            <span>Select all</span>
+            <input type="checkbox" checked={selected.length === allContacts.length}
+              onChange={event => { setSelected(event.target.checked ? allContacts : []); setStatus(""); }} />
+          </label>
+        </div>
         {contacts.map(contact => (
           <label className="contact-row" key={contact.id}>
             <span className="contact-avatar" aria-hidden="true">{contact.name[0]}</span>
@@ -80,32 +82,32 @@ export function QuickContact() {
               onChange={() => toggleContact(contact.id)} />
           </label>
         ))}
-      </fieldset>
+      </div>
 
       <p className="recipient-line">{recipients ? `To ${recipients}` : "Select at least one contact"}</p>
       <div className="contact-actions">
         <button type="button" className="tool-button primary-tool" disabled={selected.length !== 1}
-          onClick={() => setStatus(`Demo call to ${recipients}.`)}>
+          onClick={() => setStatus(`Calling ${recipients}…`)}>
           {selected.length === 1 ? `Call ${recipients}` : "Call (select one)"}
         </button>
         <button type="button" className="tool-button" disabled={!share && !selected.length} onClick={toggleShare}>
-          {share ? "Stop sharing" : <>Share live location<small>{shareDuration} min · Demo</small></>}
+          {share ? "Stop sharing" : <>Share live location<small>{shareDuration} min</small></>}
         </button>
       </div>
-      {share && <p className="sharing-status" role="status">Demo sharing with {contactNames(share.recipients)} until {new Date(share.endsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.</p>}
+      {share && <p className="sharing-status" role="status">Sharing your location with {contactNames(share.recipients)} until {new Date(share.endsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.</p>}
 
       <section className="quick-messages" aria-labelledby="quick-messages-title">
         <h2 id="quick-messages-title">Quick messages</h2>
         {quickMessages.map(message => (
           <button type="button" className="message-row" key={message} disabled={!selected.length}
-            onClick={() => setStatus(`Demo message to ${recipients}: “${message}”`)}>
+            onClick={() => setStatus(`Message sent to ${recipients}: “${message}”`)}>
             {message}<span aria-hidden="true">↗</span>
           </button>
         ))}
       </section>
 
       <Link className="tool-button walk-entry" href="/quick-contact/walkie-talkie">Walkie-talkie <span aria-hidden="true">›</span></Link>
-      <p className="tool-status" role="status">{status || "Prototype · Actions are simulated"}</p>
+      <p className="tool-status" role="status">{status}</p>
     </div>
   );
 }

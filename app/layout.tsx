@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Emergency app", template: "%s | Emergency app" },
-  description: "A two-screen prototype for a personal safety app.",
+  description: "Personal safety and trusted-contact tools.",
 };
 
 export const viewport: Viewport = { colorScheme: "light", themeColor: "#faf8f3" };

@@ -89,7 +89,6 @@
 .safe-handle:active { cursor: grabbing; }
 .safe-track > svg { justify-self: center; color: #52705c; }
 .incident-end p { margin-top: 8px; color: var(--muted); font-size: 13px; text-align: center; }
-.incident .demo-note { margin-top: 12px; padding: 0; font-size: 11px; }
 .incident button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 @media (max-width: 370px) {

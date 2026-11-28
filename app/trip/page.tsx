@@ -8,7 +8,7 @@ export default function TripPage() {
   return (
     <main className="screen tools-screen">
       <h1>Plan a trip</h1>
-      <p className="tools-intro">Preview your destination and expected arrival. This demo won’t track your location.</p>
+      <p className="tools-intro">Preview your destination and expected arrival.</p>
       <TripForm />
       <TabBar current="/trip" />
     </main>
