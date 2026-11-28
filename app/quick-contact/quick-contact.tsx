@@ -2,49 +2,36 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { quickMessages } from "../safety-options";
-import { contacts, contactNames, type ContactId } from "./contacts";
+import { usePreferences } from "../settings/preferences";
+import { contactRole, contactNames, primaryContacts, type ContactId } from "./contacts";
 
-const allContacts = contacts.map(contact => contact.id);
 const shareDuration = 15;
-const shareKey = "emergency-demo-location";
 
 type LocationShare = { recipients: ContactId[]; endsAt: number };
 
-function readShare(): LocationShare | null {
-  try {
-    const stored: LocationShare | null = JSON.parse(sessionStorage.getItem(shareKey) ?? "null");
-    if (stored && stored.endsAt > Date.now() && Array.isArray(stored.recipients) &&
-      stored.recipients.length > 0 && stored.recipients.every(id => allContacts.includes(id))) {
-      return stored;
-    }
-  } catch {
-    // The demo also works when browser storage is unavailable.
-  }
-  return null;
-}
+let shareForPage: LocationShare | null = null;
 
-function writeShare(share: LocationShare | null) {
-  try {
-    if (share) sessionStorage.setItem(shareKey, JSON.stringify(share));
-    else sessionStorage.removeItem(shareKey);
-  } catch {
-    // Keep the current screen usable when browser storage is unavailable.
-  }
+function readShare() {
+  if (shareForPage && shareForPage.endsAt <= Date.now()) shareForPage = null;
+  return shareForPage;
 }
 
 export function QuickContact() {
-  const [selected, setSelected] = useState<ContactId[]>(["aditi"]);
+  const { contacts, messages } = usePreferences();
+  const allContacts = contacts.map(contact => contact.id);
+  const [selection, setSelected] = useState<ContactId[] | null>(null);
+  const defaultContact = primaryContacts(contacts)[0] ?? contacts[0];
+  const selected = (selection ?? (defaultContact ? [defaultContact.id] : [])).filter(id => allContacts.includes(id));
   const [share, setShare] = useState<LocationShare | null>(null);
   const [status, setStatus] = useState("");
-  const recipients = contactNames(selected);
+  const recipients = contactNames(selected, contacts);
 
   useEffect(() => { setShare(readShare()); }, []);
 
   useEffect(() => {
     if (!share) return;
     const timer = window.setTimeout(() => {
-      writeShare(null);
+      shareForPage = null;
       setShare(null);
       setStatus("Location sharing expired.");
     }, Math.max(0, share.endsAt - Date.now()));
@@ -52,13 +39,13 @@ export function QuickContact() {
   }, [share]);
 
   function toggleContact(id: ContactId) {
-    setSelected(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
+    setSelected(selected.includes(id) ? selected.filter(item => item !== id) : [...selected, id]);
     setStatus("");
   }
 
   function toggleShare() {
     const next = share ? null : { recipients: selected, endsAt: Date.now() + shareDuration * 60_000 };
-    writeShare(next);
+    shareForPage = next;
     setShare(next);
     setStatus(next ? "" : "Location sharing stopped.");
   }
@@ -70,14 +57,14 @@ export function QuickContact() {
           <h2 id="contact-picker-title">Who to reach</h2>
           <label className="select-all">
             <span>Select all</span>
-            <input type="checkbox" checked={selected.length === allContacts.length}
+            <input type="checkbox" checked={allContacts.length > 0 && selected.length === allContacts.length} disabled={!allContacts.length}
               onChange={event => { setSelected(event.target.checked ? allContacts : []); setStatus(""); }} />
           </label>
         </div>
         {contacts.map(contact => (
           <label className="contact-row" key={contact.id}>
             <span className="contact-avatar" aria-hidden="true">{contact.name[0]}</span>
-            <span><b>{contact.name}</b><small>{contact.role}</small></span>
+            <span><b>{contact.name}</b><small>{contactRole(contact.priority)}</small></span>
             <input type="checkbox" checked={selected.includes(contact.id)}
               onChange={() => toggleContact(contact.id)} />
           </label>
@@ -94,12 +81,12 @@ export function QuickContact() {
           {share ? "Stop sharing" : <>Share live location<small>{shareDuration} min</small></>}
         </button>
       </div>
-      {share && <p className="sharing-status" role="status">Sharing your location with {contactNames(share.recipients)} until {new Date(share.endsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.</p>}
+      {share && <p className="sharing-status" role="status">Sharing your location with {contactNames(share.recipients, contacts) || "your selected contacts"} until {new Date(share.endsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.</p>}
 
       <section className="quick-messages" aria-labelledby="quick-messages-title">
         <h2 id="quick-messages-title">Quick messages</h2>
-        {quickMessages.map(message => (
-          <button type="button" className="message-row" key={message} disabled={!selected.length}
+        {messages.map((message, index) => (
+          <button type="button" className="message-row" key={index} disabled={!selected.length}
             onClick={() => setStatus(`Message sent to ${recipients}: “${message}”`)}>
             {message}<span aria-hidden="true">↗</span>
           </button>

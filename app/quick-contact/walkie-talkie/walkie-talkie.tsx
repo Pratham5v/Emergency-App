@@ -1,23 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { contacts, type ContactId } from "../contacts";
-
-const replies = [
-  { id: "kabir", name: "Kabir", text: "I’m here. Can I call you?" },
-  { id: "aditi", name: "Aditi", text: "I saw this. Where are you right now?" },
-] as const;
+import { primaryContacts, type ContactId } from "../contacts";
+import { usePreferences } from "../../settings/preferences";
+import { useYellowSignal } from "../../yellow-signal/session";
 
 type Target = ContactId | "everyone";
-type Reply = typeof replies[number];
+type Reply = { id: ContactId; name: string; text: string };
 type Recording = { target: Target; pointerId: number | null; startedAt: number; bounds?: DOMRect };
 
-function targetName(target: Target) {
-  return target === "everyone" ? "everyone" : contacts.find(contact => contact.id === target)!.name;
-}
-
 export function WalkieTalkie() {
-  const [target, setTarget] = useState<Target>("aditi");
+  const { contacts: savedContacts } = usePreferences();
+  const { session } = useYellowSignal();
+  const [fromYellow, setFromYellow] = useState(false);
+  useEffect(() => { setFromYellow(new URLSearchParams(location.search).get("from") === "yellow"); }, []);
+  const contacts = (fromYellow ? session?.contacts : undefined) ?? savedContacts;
+  const [selection, setTarget] = useState<Target | null>(null);
+  const target = selection === "everyone" || contacts.some(contact => contact.id === selection) ?
+    selection ?? "" : (primaryContacts(contacts)[0] ?? contacts[0])?.id ?? "";
+  function targetName(recipient: Target) {
+    return recipient === "everyone" ? "everyone" : contacts.find(contact => contact.id === recipient)?.name ?? "the selected contact";
+  }
   const [recording, setRecording] = useState(false);
   const [incoming, setIncoming] = useState<Reply[]>([]);
   const [status, setStatus] = useState("");
@@ -33,7 +36,7 @@ export function WalkieTalkie() {
   }, []);
 
   function startRecording(pointerId: number | null, bounds?: DOMRect) {
-    if (active.current) return;
+    if (active.current || !contacts.length) return;
     window.speechSynthesis?.cancel();
     active.current = { target, pointerId, startedAt: performance.now(), bounds };
     setRecording(true);
@@ -42,6 +45,9 @@ export function WalkieTalkie() {
 
     if (!repliesScheduled.current) {
       repliesScheduled.current = true;
+      const replies = [...contacts.slice(0, 2)].reverse().map((contact, index) => ({
+        id: contact.id, name: contact.name, text: index === 0 ? "I am here. Can I call you?" : "I saw this. Where are you right now?",
+      }));
       replyTimers.current = replies.map((reply, index) => window.setTimeout(() => {
         setIncoming(current => [...current, reply]);
       }, 650 + index * 1000));
@@ -96,7 +102,7 @@ export function WalkieTalkie() {
 
   return (
     <div className="walk-content">
-      <fieldset className="contact-picker" disabled={recording}>
+      <fieldset className="contact-picker" disabled={recording || !contacts.length}>
         <legend>Recipient</legend>
         <div className="voice-targets">
           {[...contacts.map(contact => ({ id: contact.id, name: contact.name })), { id: "everyone", name: "Everyone" }].map(option => (
@@ -137,7 +143,7 @@ export function WalkieTalkie() {
 
       <div className="voice-control">
         <p className="tool-status" role="status">{status}</p>
-        <button className="hold-to-talk" type="button"
+        <button className="hold-to-talk" type="button" disabled={!contacts.length}
           onPointerDown={startHold} onPointerUp={endHold}
           onPointerCancel={cancelHold} onLostPointerCapture={cancelHold}
           onContextMenu={event => event.preventDefault()}
@@ -156,7 +162,7 @@ export function WalkieTalkie() {
           </svg>
           {recording ? `Recording for ${targetName(target)}` : `Hold to talk to ${targetName(target)}`}
         </button>
-        <p className="voice-hint">{recording ? "Release to send. Slide off the button before releasing to cancel." : "Press Enter to start or stop without holding."}</p>
+        <p className="voice-hint">{!contacts.length ? "Add a trusted contact in Settings." : recording ? "Release to send. Slide off the button before releasing to cancel." : "Press Enter to start or stop without holding."}</p>
         {recording && active.current?.pointerId === null && <button className="tool-button voice-cancel" type="button" onClick={() => finishRecording(false)}>Discard recording</button>}
       </div>
     </div>

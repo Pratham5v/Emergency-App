@@ -1,10 +1,35 @@
-export const contacts = [
-  { id: "aditi", name: "Aditi", role: "Primary contact" },
-  { id: "kabir", name: "Kabir", role: "Backup contact" },
+export const relationships = [
+  "Parent", "Guardian", "Family member", "Friend", "Partner", "Roommate", "Colleague", "Other",
 ] as const;
 
-export type ContactId = typeof contacts[number]["id"];
+export type ContactId = string;
+export type ContactPriority = "primary" | "secondary";
+export type ContactRelationship = typeof relationships[number];
+export type TrustedContact = {
+  id: ContactId;
+  name: string;
+  phone?: string;
+  relationship?: ContactRelationship;
+  priority: ContactPriority;
+};
 
-export function contactNames(ids: readonly ContactId[]) {
-  return contacts.filter(contact => ids.includes(contact.id)).map(contact => contact.name).join(" and ");
+export const contacts: readonly TrustedContact[] = [
+  { id: "aditi", name: "Aditi", priority: "primary" },
+  { id: "kabir", name: "Kabir", priority: "secondary" },
+];
+
+export function contactRole(priority: ContactPriority) {
+  return priority === "primary" ? "Primary contact" : "Secondary contact";
+}
+
+export function primaryContacts(entries: readonly TrustedContact[]) {
+  return entries.filter(contact => contact.priority === "primary");
+}
+
+export function formatContactNames(entries: readonly TrustedContact[]) {
+  return new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(entries.map(contact => contact.name));
+}
+
+export function contactNames(ids: readonly ContactId[], entries: readonly TrustedContact[] = contacts) {
+  return formatContactNames(entries.filter(contact => ids.includes(contact.id)));
 }
