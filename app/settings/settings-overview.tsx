@@ -1,161 +1,202 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { contacts } from "../quick-contact/contacts";
-import { quickMessages, sosCountdownSeconds } from "../safety-options";
-import { saveCheckInMinutes, useCheckInMinutes } from "../yellow-signal/session";
+import { useEffect, useState } from "react";
+import { useCheckInMinutes, useYellowSignal } from "../yellow-signal/session";
+import { formatContactNames, primaryContacts } from "../quick-contact/contacts";
+import { savePreferences, usePreferences } from "./preferences";
 
-const icons = {
-  people: "M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2m19 0v-2a4 4 0 0 0-3-3.9M5.5 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0M17 3.2a4 4 0 0 1 0 7.6",
-  bell: "M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2.2 2.2 0 0 0 4 0",
-  location: "M19 10c0 4.5-7 10-7 10s-7-5.5-7-10a7 7 0 1 1 14 0zM10 10a2 2 0 1 0 4 0 2 2 0 0 0-4 0",
-  voice: "M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zm-4 6a7 7 0 0 0 14 0m-7 7v3m-3 0h6",
-  practice: "M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm7 1.5 5 3.5-5 3.5z",
-  bolt: "m13 2-8 12h6l-1 8 9-12h-7z",
-  language: "M3 6h12m-6-3v3m4 0c-1 6-5 9-10 12m2-9c2 4 5 5 8 7m1 5 4-10 4 10m-7-3h6",
-  chevron: "m9 6 6 6-6 6",
-} as const;
+import { SettingsIcon, SettingsSheet } from "./settings-ui";
 
-function Icon({ name }: { name: keyof typeof icons }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <path d={icons[name]} />
-    </svg>
-  );
-}
-
-const preferences = [
-  { id: "contacts", icon: "people", label: "Trusted contacts", summary: contacts.map(({ name, role }) => `${name} · ${role === "Primary contact" ? "primary" : "backup"}`).join(", ") },
-  { id: "alerts", icon: "bell", label: "Alerts & messages", summary: `${sosCountdownSeconds}-second SOS countdown · ${quickMessages.length} quick messages` },
-  { id: "activation", icon: "bolt", label: "Activation", summary: "On-screen SOS" },
-  { id: "privacy", icon: "voice", label: "Recording & privacy", summary: "Audio recording off" },
-  { id: "accessibility", icon: "language", label: "Language & accessibility", summary: "English · Device text size" },
-] as const;
-
-type Preference = typeof preferences[number]["id"];
-type Panel = Preference | "location" | "notifications" | "practice";
-
-const detail: Record<Preference, ReactNode> = {
-  contacts: <><ul>{contacts.map(contact => <li key={contact.id}>{contact.name} · {contact.role}</li>)}</ul><p>These contacts appear in Quick Contact and your safety alerts.</p></>,
-  alerts: <><p>SOS waits {sosCountdownSeconds} seconds. Quick Contact uses these messages:</p><ul>{quickMessages.map(message => <li key={message}>{message}</li>)}</ul></>,
-  activation: <p>Tap SOS on Home to start the countdown. Screen-free gestures and Bluetooth triggers aren’t available.</p>,
-  privacy: <p>Audio recording is off by default. Location sharing is limited to the contacts you select.</p>,
-  accessibility: <p>English is selected. You can adjust text size using your device or browser settings.</p>,
+type Panel = "location" | "notifications" | "practice" | "activation" | "privacy" | "accessibility";
+const titles: Record<Panel, string> = {
+  location: "Location access", notifications: "Notifications", practice: "Practice Mode",
+  activation: "Activation", privacy: "Recording & privacy", accessibility: "Language & accessibility",
+};
+const permissionLabels = {
+  granted: "Allowed", denied: "Blocked", prompt: "Needs permission", unknown: "Not checked",
 };
 
 export function SettingsOverview() {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [notifications, setNotifications] = useState(false);
+  const [locationState, setLocationState] = useState<PermissionState | "unknown">("unknown");
+  const [notificationAccess, setNotificationAccess] = useState("Not checked");
+  const [result, setResult] = useState("");
+  const { contacts, sosSeconds, reminders, language, largeText } = usePreferences();
   const checkInMinutes = useCheckInMinutes();
-  const [checkIn, setCheckIn] = useState<"idle" | "prompt" | "done">("idle");
-
-  function openPanel(next: Panel) {
-    setPanel(next);
-    setCheckIn("idle");
-  }
+  const { session } = useYellowSignal();
+  const primaryCount = primaryContacts(contacts).length;
+  const sharingContact = formatContactNames(primaryContacts(session?.contacts ?? contacts));
 
   useEffect(() => {
-    if (panel && !dialog.current?.open) dialog.current?.showModal();
-  }, [panel]);
+    function refresh() {
+      navigator.permissions?.query({ name: "geolocation" }).then(status => setLocationState(status.state)).catch(() => {});
+      setNotificationAccess(typeof Notification === "undefined" ? "Unavailable" :
+        Notification.permission === "granted" ? "Allowed" : Notification.permission === "denied" ? "Blocked" : "Needs permission");
+    }
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, []);
 
-  function saveInterval(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    saveCheckInMinutes(Number(fields.get("checkInMinutes")));
-    dialog.current?.close();
+  function open(next: Panel) {
+    setResult("");
+    setPanel(next);
   }
 
-  const checks = [
-    { id: "location", icon: "location", label: "Location access", state: "Allowed" },
-    { id: "contacts", icon: "people", label: "Trusted contacts", state: `${contacts.length} set` },
-    { id: "notifications", icon: "bell", label: "Notifications", state: notifications ? "On" : "Off" },
+  function testLocation() {
+    if (!navigator.geolocation) {
+      setResult("Location is unavailable on this device.");
+      return;
+    }
+    setResult("Checking location access…");
+    navigator.geolocation.getCurrentPosition(() => {
+      setLocationState("granted");
+      setResult("Location test passed.");
+    }, error => {
+      if (error.code === error.PERMISSION_DENIED) setLocationState("denied");
+      setResult("Location test could not get a position.");
+    }, { timeout: 8000 });
+  }
+
+  const attention = Number(locationState !== "granted") + Number(!primaryCount) + Number(notificationAccess !== "Allowed");
+  const close = () => setPanel(null);
+  const sections = [
+    { panel: "activation", icon: "bolt", summary: "On-screen SOS" },
+    { panel: "privacy", icon: "shield", summary: session && sharingContact ? "Location shared with " + sharingContact : "Audio recording off" },
+    { panel: "accessibility", icon: "language", summary: (language === "hi" ? "Hindi first" : "English first") + (largeText ? " · Larger text" : " · Standard text") },
   ] as const;
 
-  const title = preferences.find(item => item.id === panel)?.label ??
-    (panel === "location" ? "Location access" : panel === "notifications" ? "Notifications" : "Practice Mode");
-
   return (
-    <>
+    <div className="settings-content settings-overview">
       <section className="settings-checklist" aria-labelledby="safety-check-title">
         <div className="settings-check-heading">
-          <h2 id="safety-check-title">Safety check</h2>
-          <span className={notifications ? "settings-checked" : "settings-attention"} role="status">
-            {notifications ? "Checks complete" : "1 needs attention"}
+          <div className="settings-check-title">
+            <span className="settings-tile-icon"><SettingsIcon name="shield" /></span>
+            <h2 id="safety-check-title">Safety check</h2>
+          </div>
+          <span className={attention ? "settings-attention" : "settings-checked"} role="status">
+            {attention ? attention + (attention === 1 ? " needs attention" : " need attention") : "Checks complete"}
           </span>
         </div>
-        {checks.map(({ id, icon, label, state }) => (
-          <button className="settings-check-row" type="button" key={id} aria-haspopup="dialog"
-            onClick={() => openPanel(id)}>
-            <Icon name={icon} />
-            <span>{label}</span>
-            <b className={state === "Off" ? "settings-attention" : undefined}>{state}</b>
-            <Icon name="chevron" />
-          </button>
-        ))}
+        <button className="settings-value-row" type="button" aria-haspopup="dialog" onClick={() => open("location")}>
+          <SettingsIcon name="location" /><span>Location access</span>
+          <b className={locationState !== "granted" ? "settings-row-attention" : undefined}>{permissionLabels[locationState]}</b>
+          <SettingsIcon name="chevron" />
+        </button>
+        <Link className="settings-value-row" href="/settings/trusted-contacts">
+          <SettingsIcon name="people" /><span>Trusted contacts</span>
+          <b className={!primaryCount ? "settings-row-attention" : undefined}>{primaryCount ? contacts.length + " set" : "Needs setup"}</b>
+          <SettingsIcon name="chevron" />
+        </Link>
+        <button className="settings-value-row" type="button" aria-haspopup="dialog" onClick={() => open("notifications")}>
+          <SettingsIcon name="bell" /><span>Notifications</span>
+          <b className={notificationAccess !== "Allowed" ? "settings-row-attention" : undefined}>{notificationAccess}</b>
+          <SettingsIcon name="chevron" />
+        </button>
       </section>
 
-      <button className="settings-practice" type="button" aria-haspopup="dialog"
-        onClick={() => openPanel("practice")}>
-        <span className="settings-practice-icon"><Icon name="practice" /></span>
-        <span><b>Practice Mode</b><small>Rehearse SOS, check-ins and Walkie-talkie</small></span>
-        <Icon name="chevron" />
+      <button className="settings-practice" type="button" aria-haspopup="dialog" onClick={() => open("practice")}>
+        <span className="settings-tile-icon"><SettingsIcon name="practice" /></span>
+        <span className="settings-row-copy"><b>Practice Mode</b><small>Rehearse SOS, check-ins and Push to talk</small></span>
+        <SettingsIcon name="chevron" />
       </button>
 
-      <section className="settings-preferences" aria-label="Preferences">
-        {preferences.map(({ id, icon, label, summary }) => (
-          <button className="settings-preference" type="button" key={id} aria-haspopup="dialog"
-            onClick={() => openPanel(id)}>
-            <Icon name={icon} />
-            <span><b>{label}</b><small>{id === "alerts" ? `${sosCountdownSeconds}-second SOS · Yellow every ${checkInMinutes} min` : summary}</small></span>
-            <Icon name="chevron" />
-          </button>
-        ))}
+      <section className="settings-section settings-preferences" aria-labelledby="safety-preferences">
+        <h2 id="safety-preferences">Preferences</h2>
+        <div className="settings-group">
+          <Link className="settings-nav-row" href="/settings/trusted-contacts">
+            <SettingsIcon name="people" /><span className="settings-row-copy"><b>Trusted contacts</b><small>{contacts.length ? primaryCount + " primary · " + (contacts.length - primaryCount) + " secondary" : "Add a trusted contact"}</small></span><SettingsIcon name="chevron" />
+          </Link>
+          <Link className="settings-nav-row" href="/settings/alerts">
+            <SettingsIcon name="bell" /><span className="settings-row-copy"><b>Alerts &amp; messages</b><small>{sosSeconds}-second SOS · Yellow every {checkInMinutes} min</small></span><SettingsIcon name="chevron" />
+          </Link>
+          {sections.map(({ panel, icon, summary }) => (
+            <button className="settings-nav-row" type="button" key={panel} aria-haspopup="dialog" onClick={() => open(panel)}>
+              <SettingsIcon name={icon} /><span className="settings-row-copy"><b>{titles[panel]}</b><small>{summary}</small></span><SettingsIcon name="chevron" />
+            </button>
+          ))}
+        </div>
       </section>
 
-      <dialog className="app-dialog settings-dialog" ref={dialog} onClose={() => setPanel(null)} aria-labelledby="settings-dialog-title">
-        <h2 id="settings-dialog-title">{title}</h2>
-        {panel === "practice" ? (
-          <>
+      <SettingsSheet title={panel ? titles[panel] : null} onClose={close}>
+        {panel === "practice" && (
+          <div className="settings-sheet-stack">
             <p>Rehearse without sending calls or alerts.</p>
-            <div className="settings-dialog-actions">
-              <Link href="/sos-countdown" className="tool-button primary-tool" onClick={() => dialog.current?.close()}>Practice SOS</Link>
-              {checkIn === "idle" && <button type="button" onClick={() => setCheckIn("prompt")}>Practice a check-in</button>}
-              {checkIn === "prompt" && <><p role="status">Safety check-in. Are you okay?</p><button type="button" onClick={() => setCheckIn("done")}>I’m okay</button></>}
-              {checkIn === "done" && <p role="status">Check-in complete. No alert was sent.</p>}
-              <p>Use a short voice message to get someone’s attention. Move to a call for the conversation.</p>
-              <Link href="/quick-contact/walkie-talkie" className="tool-button" onClick={() => dialog.current?.close()}>Practice Walkie-talkie</Link>
+            <div className="settings-group">
+              <Link href="/sos-countdown?practice=1" className="settings-nav-row" onClick={close}>
+                <SettingsIcon name="bolt" /><span className="settings-row-copy"><b>Practice SOS</b><small>Start or cancel the countdown</small></span><SettingsIcon name="chevron" />
+              </Link>
+              <Link href="/settings/practice-check-in" className="settings-nav-row" onClick={close}>
+                <SettingsIcon name="clock" /><span className="settings-row-copy"><b>Practice a check-in</b><small>Respond or let the timer run out</small></span><SettingsIcon name="chevron" />
+              </Link>
+              <Link href="/quick-contact/walkie-talkie?practice=1" className="settings-nav-row" onClick={close}>
+                <SettingsIcon name="voice" /><span className="settings-row-copy"><b>Practice Push to talk</b><small>Record a short voice message</small></span><SettingsIcon name="chevron" />
+              </Link>
             </div>
-          </>
-        ) : panel === "location" ? (
-          <p>Location access is allowed.</p>
-        ) : panel === "notifications" ? (
-          <>
-            <p>Set your preference for safety reminders.</p>
-            <div className="settings-dialog-actions">
-              <button type="button" className="dialog-primary" onClick={() => {
-                setNotifications(current => !current);
-                dialog.current?.close();
-              }}>{notifications ? "Turn off notifications" : "Turn on notifications"}</button>
+            <p className="settings-note">Use a short voice message to get someone’s attention. Move to a call for the conversation.</p>
+          </div>
+        )}
+        {panel === "location" && (
+          <div className="settings-sheet-stack">
+            <div className="settings-state"><SettingsIcon name="location" /><span>Device permission</span><b>{permissionLabels[locationState]}</b></div>
+            <p>A location test checks whether this device can get a position.</p>
+            <button className="settings-action settings-action-primary" type="button" onClick={testLocation}>Test location access</button>
+          </div>
+        )}
+        {panel === "notifications" && (
+          <div className="settings-sheet-stack">
+            <div className="settings-state"><SettingsIcon name="bell" /><span>Device permission</span><b>{notificationAccess}</b></div>
+            <button className="settings-toggle" type="button" role="switch" aria-checked={reminders} onClick={() => savePreferences({ reminders: !reminders })}>
+              <span className="settings-row-copy"><b>Safety reminders</b><small>In-app check-in prompts</small></span><span className="settings-switch" aria-hidden="true" />
+            </button>
+            {notificationAccess === "Needs permission" && <button className="settings-action" type="button" onClick={async () => {
+              try {
+                const state = await Notification.requestPermission();
+                setNotificationAccess(state === "granted" ? "Allowed" : state === "denied" ? "Blocked" : "Needs permission");
+              } catch { setResult("This device could not change notification permission."); }
+            }}>Request device permission</button>}
+            <button className="settings-action" type="button" onClick={() => setResult("In-app test reminder received.")}>Test an in-app reminder</button>
+          </div>
+        )}
+        {panel === "activation" && (
+          <div className="settings-sheet-stack">
+            <div className="settings-state"><SettingsIcon name="bolt" /><span>On-screen SOS</span><b>Available</b></div>
+            <p>Press SOS on Home to start the countdown. Screen-free gestures and Bluetooth triggers aren’t available on this setup.</p>
+            <Link href="/" className="settings-action settings-action-primary" onClick={close}>Open Home</Link>
+          </div>
+        )}
+        {panel === "privacy" && (
+          <div className="settings-sheet-stack">
+            <div className="settings-state"><SettingsIcon name="voice" /><span>Audio recording</span><b>Off</b></div>
+            <div className="settings-group">
+              {session && <Link className="settings-nav-row" href="/yellow-signal" onClick={close}>
+                <SettingsIcon name="location" /><span className="settings-row-copy"><b>Yellow Signal sharing</b><small>{sharingContact ? sharingContact + " can see your location until you end the session" : "No recipients"}</small></span><SettingsIcon name="chevron" />
+              </Link>}
+              <Link className="settings-nav-row" href="/quick-contact" onClick={close}>
+                <SettingsIcon name="people" /><span className="settings-row-copy"><b>Quick Contact sharing</b><small>Selected contacts · up to 15 minutes</small></span><SettingsIcon name="chevron" />
+              </Link>
             </div>
-          </>
-        ) : panel === "alerts" ? (
-          <>
-            {detail.alerts}
-            <form onSubmit={saveInterval}>
-              <label>
-                Yellow Signal check-in interval (minutes)
-                <input name="checkInMinutes" type="number" min={1} max={30} step={1} required defaultValue={checkInMinutes} />
-              </label>
-              <small>Applies the next time you start Yellow Signal.</small>
-              <button type="submit" className="dialog-primary">Save check-in interval</button>
-            </form>
-          </>
-        ) : panel && detail[panel]}
-        <form method="dialog"><button type="submit">Close</button></form>
-      </dialog>
-    </>
+            <p className="settings-note">Use the sharing controls on each screen to stop sharing.</p>
+          </div>
+        )}
+        {panel === "accessibility" && (
+          <div className="settings-sheet-stack">
+            <fieldset className="settings-choice">
+              <legend>Nearby help language</legend>
+              <p>Choose which language appears first on the bilingual help screen.</p>
+              <div>
+                <button type="button" aria-pressed={language === "en"} onClick={() => savePreferences({ language: "en" })}>English first</button>
+                <button type="button" aria-pressed={language === "hi"} onClick={() => savePreferences({ language: "hi" })}>Hindi first</button>
+              </div>
+            </fieldset>
+            <button className="settings-toggle" type="button" role="switch" aria-checked={largeText} onClick={() => savePreferences({ largeText: !largeText })}>
+              <span className="settings-row-copy"><b>Larger text</b><small>Increase the size of text and controls</small></span><span className="settings-switch" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {result && <p className="settings-result" role="status">{result}</p>}
+      </SettingsSheet>
+    </div>
   );
 }

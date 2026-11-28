@@ -260,3 +260,5 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .hold-to-talk svg { width: 29px; height: 29px; }
 .voice-hint { min-height: 36px; margin-top: 8px; color: var(--muted); font-size: 13px; text-align: center; }
 .voice-cancel { width: 100%; min-height: 44px; }
+
+.safety-large-text .screen { zoom: 1.12; }
