@@ -97,7 +97,7 @@ export function AlertActions() {
         <p id="safe-explanation">Closes the alert and stops location sharing.</p>
       </footer>
 
-      <HelpMessage dialogRef={nearbyDialog} />
+      <HelpMessage dialogRef={nearbyDialog} origin="alert" />
 
       <dialog className="app-dialog" ref={endDialog} aria-labelledby="end-title">
         <h2 id="end-title">End the alert?</h2>

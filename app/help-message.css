@@ -1,0 +1,79 @@
+.nearby-message {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: #111a15;
+  color: #fffdf5;
+}
+
+.nearby-message::backdrop { background: #111a15; }
+
+.nearby-message-layout {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px 8px;
+  transform: translate(-50%, -50%);
+}
+
+.nearby-message-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: auto;
+}
+
+.nearby-message-panels section {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(7px, 3vmin, 17px);
+  padding: clamp(8px, 3vmin, 28px);
+  text-align: center;
+}
+
+.nearby-message-panels section + section { border-inline-start: 1px solid #829187; }
+
+.nearby-message h2 {
+  font: 750 clamp(24px, 11vmin, 64px)/1.12 var(--display);
+  text-transform: uppercase;
+}
+
+.nearby-message p { max-width: 24ch; font-size: clamp(15px, 5.6vmin, 30px); line-height: 1.35; }
+.nearby-message :lang(hi) { font-family: "Nirmala UI", "Noto Sans Devanagari", Mangal, sans-serif; }
+.nearby-message form { display: flex; justify-content: center; border-top: 1px solid #829187; }
+
+.nearby-message button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px 12px;
+  min-height: 48px;
+  padding: 6px 12px;
+  color: #d9e5da;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nearby-message button:focus-visible { outline: 2px solid #fffdf5; outline-offset: -3px; }
+
+@media (orientation: portrait) {
+  .nearby-message-layout {
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    height: 100dvw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
