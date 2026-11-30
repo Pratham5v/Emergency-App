@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { forgetAlertRecipients, useAlertRecipients } from "./alert-recipient";
+import { useAlertRecipients } from "./alert-recipient";
+import { forgetAlertRecipients } from "./alert-delivery";
 import { HelpMessage } from "../help-message";
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 

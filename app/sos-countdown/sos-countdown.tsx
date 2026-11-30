@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { defaults, getPreferences } from "../settings/preferences";
-import { rememberAlertRecipients } from "../active-alert/alert-recipient";
+import { rememberAlertRecipients } from "../active-alert/alert-delivery";
 import { formatContactNames } from "../quick-contact/contacts";
 import { endYellowSignal, getYellowContacts } from "../yellow-signal/session";
 

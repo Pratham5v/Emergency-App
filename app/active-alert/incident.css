@@ -19,6 +19,7 @@
 .incident-practice-label { margin-bottom: 5px; color: var(--green); font-weight: 700; }
 .incident h1 { font: 650 42px/.99 var(--display); letter-spacing: -.035em; }
 .activity-entry { border-left: 2px solid #689576; padding-left: 12px; }
+.incident-receiver-link { display: flex; align-items: center; gap: 6px; min-height: 44px; color: var(--green); font-weight: 700; }
 .incident-delivery-list {
   display: grid;
   grid-template-columns: minmax(0, max-content) 36px minmax(max-content, 1fr);

@@ -3,12 +3,10 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { primaryContacts, type TrustedContact } from "../quick-contact/contacts";
+import type { TrustedContact } from "../quick-contact/contacts";
 import { TripIcon } from "../trip/trip-map";
+import { useAlertDelivery } from "./alert-delivery";
 
-type AlertDelivery = { recipients: TrustedContact[]; startedAt: number; practice: boolean };
-
-const alerts: { active?: AlertDelivery; practice?: AlertDelivery } = {};
 const emptyRecipients: TrustedContact[] = [];
 const deliverySteps = [0, 1_400, 3_000, 4_800, 6_400];
 const deliveryTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" });
@@ -35,26 +33,15 @@ export function RedAlertMapLink() {
   );
 }
 
-export function rememberAlertRecipients(recipients: readonly TrustedContact[], practice: boolean) {
-  alerts[practice ? "practice" : "active"] = {
-    recipients: [...primaryContacts(recipients), ...recipients.filter(contact => contact.priority === "secondary")],
-    startedAt: performance.now(),
-    practice,
-  };
-}
-
-export function forgetAlertRecipients(practice: boolean) {
-  delete alerts[practice ? "practice" : "active"];
-}
-
-function useAlertDelivery() {
-  const [delivery, setDelivery] = useState<AlertDelivery | null>();
-  useEffect(() => { setDelivery(alerts[isPracticeAlert() ? "practice" : "active"] ?? null); }, []);
-  return delivery;
+function useCurrentAlertDelivery() {
+  const [practice, setPractice] = useState<boolean | null>(null);
+  useEffect(() => { setPractice(isPracticeAlert()); }, []);
+  const delivery = useAlertDelivery(practice);
+  return practice === null ? undefined : delivery;
 }
 
 export function useAlertRecipients() {
-  return useAlertDelivery()?.recipients ?? emptyRecipients;
+  return useCurrentAlertDelivery()?.recipients ?? emptyRecipients;
 }
 
 function getDeliveryStatus(contact: TrustedContact, first: TrustedContact, secondary: TrustedContact | undefined, step: number) {
@@ -71,7 +58,7 @@ function getDeliveryStatus(contact: TrustedContact, first: TrustedContact, secon
 }
 
 export function AlertRecipient() {
-  const delivery = useAlertDelivery();
+  const delivery = useCurrentAlertDelivery();
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
@@ -96,13 +83,17 @@ export function AlertRecipient() {
     <>
       <div className="incident-hero">
         {delivery?.practice && <p className="incident-practice-label">Practice SOS</p>}
-        <h1>{first ? (step >= 3 ? <>{first.name} is<br />responding.</> : <>Alerting your<br />contacts.</>) : "Red Signal active"}</h1>
+        <h1>{first ? ((delivery?.practice ? delivery.respondedAt !== undefined : step >= 3) ?
+          <>{first.name} is<br />responding.</> : <>Alerting your<br />contacts.</>) : "Red Signal active"}</h1>
       </div>
       <section className="activity-entry" aria-label="Alert activity">
         {delivery && first ? (
           <ul className="incident-delivery-list">
             {recipients.map(contact => {
-              const status = getDeliveryStatus(contact, first, secondary, step);
+              const status = delivery.practice && contact.id === first.id && step >= 1 ?
+                (delivery.acknowledgedAt === undefined ? { label: "Sent", changedAt: deliverySteps[1], pending: false } :
+                  { label: "Acknowledged", changedAt: delivery.acknowledgedAt - delivery.startedAt, pending: false }) :
+                getDeliveryStatus(contact, first, secondary, step);
               const timestamp = new Date(performance.timeOrigin + delivery.startedAt + status.changedAt);
               return (
                 <li key={contact.id}>
@@ -132,8 +123,9 @@ export function AlertRecipient() {
               );
             })}
           </ul>
-        ) : delivery === null ? <p>No SOS has been sent.</p> :
-          delivery && <p>No trusted contacts configured.</p>}
+        ) : delivery === null ? <p>No SOS has been sent.</p> : delivery && <p>No trusted contacts configured.</p>}
+        {delivery?.practice && first && step >= 1 && <Link className="incident-receiver-link"
+          href="/settings/practice/receiver?from=drill">See what {first.name} receives<TripIcon name="chevron" /></Link>}
       </section>
     </>
   );
