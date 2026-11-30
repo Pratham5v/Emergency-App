@@ -124,6 +124,9 @@ export function YellowSignal({ practice = false }: { practice?: boolean }) {
             <div className="yellow-context-card">
               <span className="yellow-context-icon"><Icon name="pin" /></span>
               <span><b>{primary ? `${primary} can see your location` : "Location sharing off"}</b><small>{primary ? "Shared until Yellow Signal ends" : "No recipients"}</small></span>
+              <Link className="alert-map-link" href={practice ? "/trip?from=yellow&practice=1" : "/trip?from=yellow"} aria-label="Open map">
+                <Icon name="pin" />
+              </Link>
             </div>
           </section>
 

@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from "react";
+import { formatContactNames, primaryContacts } from "../quick-contact/contacts";
+import { getPreferences } from "../settings/preferences";
 
 export const travelModes = ["Metro", "Cab / Auto", "Bus", "Walking"] as const;
 export type TravelMode = typeof travelModes[number];
@@ -30,7 +32,9 @@ export const sampleTrip: TripDetails = {
   busRoute: "",
 };
 
-type Journey = { trip: TripDetails; status: "active" | "arrived" | "ended" };
+type Journey =
+  | { trip: TripDetails; status: "active"; sharingWith: string }
+  | { trip: TripDetails; status: "arrived" | "ended" };
 type TripState = { draft: TripDetails; reviewed: boolean; journey: Journey | null };
 const initialState: TripState = { draft: sampleTrip, reviewed: false, journey: null };
 let state = initialState;
@@ -56,7 +60,8 @@ export function reviewTrip(draft: TripDetails) {
 
 export function startTrip() {
   if (!state.reviewed || state.journey) return;
-  write({ ...state, journey: { trip: state.draft, status: "active" } });
+  const sharingWith = formatContactNames(primaryContacts(getPreferences().contacts));
+  write({ ...state, journey: { trip: state.draft, status: "active", sharingWith } });
 }
 
 export function finishTrip(status: "arrived" | "ended") {

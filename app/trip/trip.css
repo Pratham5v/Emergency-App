@@ -115,6 +115,15 @@
 }
 .trip-home-panel > p { color: var(--muted); margin-top: 6px; }
 .trip-home-panel .trip-button { margin-top: 19px; }
+.trip-map-return {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: -10px;
+  color: var(--green);
+  font-weight: 700;
+}
 
 .trip-button {
   display: flex;
@@ -294,6 +303,18 @@
 .trip-journey-summary {
   padding: 15px var(--trip-inset) 14px;
   border-top: 1px solid var(--line);
+}
+.trip-sharing-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px var(--trip-inset);
+  background: var(--trip-selected);
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 .trip-summary-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 11px; border-bottom: 1px solid var(--line); }
 .trip-summary-mode { display: flex; align-items: center; gap: 7px; font-weight: 700; }

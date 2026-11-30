@@ -2,6 +2,7 @@ import Link from "next/link";
 import { EmergencyReadiness } from "./emergency-readiness";
 import { HomeTools } from "./home-tools";
 import { TabBar } from "./tab-bar";
+import { ActiveTripLink } from "./trip/active-trip-link";
 import { YellowSignalEntry } from "./yellow-signal/yellow-entry";
 import "./home.css";
 
@@ -14,6 +15,7 @@ export default function Home() {
       </header>
 
       <EmergencyReadiness />
+      <ActiveTripLink />
 
       <div className="sos-area">
         <span className="ring" aria-hidden="true" />

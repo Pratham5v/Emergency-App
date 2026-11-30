@@ -30,6 +30,24 @@ button { border: 0; background: transparent; color: inherit; font: inherit; text
 button:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 
+.alert-map-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: #e6eee4;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.alert-map-link svg { width: 21px; height: 21px; }
+.alert-map-link:hover { background: #dce8da; }
+
 .screen {
   display: flex;
   flex-direction: column;

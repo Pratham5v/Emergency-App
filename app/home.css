@@ -5,6 +5,22 @@
 
 .home-screen .name { font-size: inherit; }
 
+.home-trip-status {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 9px;
+  min-height: 49px;
+  margin-top: 8px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: #e6eee4;
+  color: var(--green);
+}
+.home-trip-status .trip-icon { width: 18px; height: 18px; }
+.home-trip-status strong { display: block; font: 700 15px/1.15 var(--display); }
+.home-trip-status small { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+
 .sos-area {
   position: relative;
   display: grid;

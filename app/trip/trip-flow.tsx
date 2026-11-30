@@ -16,7 +16,7 @@ const home = "/trip";
 const plan = "/trip?step=plan";
 const review = "/trip?step=review";
 
-export function TripHome() {
+export function TripHome({ returnTo, returnLabel }: { returnTo?: string; returnLabel?: string }) {
   return (
     <main className="screen trip-screen trip-home">
       <TripMap>
@@ -29,6 +29,7 @@ export function TripHome() {
         <div className="trip-location-label"><TripIcon name="locate" /> Sample current location</div>
         <h2 id="trip-location">{sampleTrip.origin}</h2>
         <p>North Campus, Delhi</p>
+        {returnTo && <Link className="trip-map-return" href={returnTo}><TripIcon name="back" />{returnLabel}</Link>}
         <Link className="tool-button primary-tool trip-button trip-button-primary" href={plan} scroll={false}>
           Plan a journey <TripIcon name="arrow" />
         </Link>
@@ -144,9 +145,16 @@ function JourneyComplete({ status }: { status: "arrived" | "ended" }) {
 
 export function TripFlow() {
   const router = useRouter();
-  const step = useSearchParams().get("step");
+  const params = useSearchParams();
+  const step = params.get("step");
+  const from = params.get("from");
+  const practice = params.get("practice") === "1";
+  const returnTo = from === "red" ? (practice ? "/active-alert?practice=1" : "/active-alert") :
+    from === "yellow" ? (practice ? "/settings/practice-check-in" : "/yellow-signal") : undefined;
+  const returnLabel = returnTo ? (from === "red" ? "Back to Red Signal" : "Back to Yellow Signal") : undefined;
   const { draft, reviewed, journey } = useTripState();
-  const screen = journey?.status ?? (step === "review" ? (reviewed ? "review" : "plan") : step === "plan" ? "plan" : "home");
+  const screen = journey?.status === "active" ? "active" : returnTo ? "home" :
+    journey?.status ?? (step === "review" ? (reviewed ? "review" : "plan") : step === "plan" ? "plan" : "home");
   const wrapper = useRef<HTMLDivElement>(null);
   const previousScreen = useRef(screen);
 
@@ -163,11 +171,19 @@ export function TripFlow() {
     const trip = active ? journey.trip : draft;
     content = (
       <main className="screen trip-screen trip-inner trip-review">
-        <TripHeader title={active ? "Journey in progress" : "Review journey"} back={active ? undefined : plan} backLabel="Edit journey plan" />
+        <TripHeader title={active ? "Journey in progress" : "Review journey"} back={active ? returnTo : plan}
+          backLabel={active ? returnLabel : "Edit journey plan"} />
         <TripMap trip={trip} />
+        {active && <p className="trip-sharing-status">
+          <TripIcon name="locate" />
+          {journey.sharingWith ? `Sharing live location with ${journey.sharingWith}` : "Location sharing off · No primary contacts"}
+        </p>}
         <JourneySummary trip={trip} />
         {active ? <>
-          <JourneyActions onFinish={finishTrip} />
+          <JourneyActions onFinish={status => {
+            finishTrip(status);
+            if (returnTo) router.replace(home, { scroll: false });
+          }} />
           <TabBar current="/trip" />
         </> : <div className="trip-review-actions">
           <Link className="trip-button trip-button-secondary" href={plan} scroll={false}>Edit plan</Link>
@@ -178,7 +194,7 @@ export function TripFlow() {
         </div>}
       </main>
     );
-  } else if (journey) {
+  } else if (journey && !returnTo) {
     content = <JourneyComplete status={journey.status} />;
   } else if (screen === "plan") {
     content = (
@@ -191,7 +207,7 @@ export function TripFlow() {
       </main>
     );
   } else {
-    content = <TripHome />;
+    content = <TripHome returnTo={returnTo} returnLabel={returnLabel} />;
   }
   return <div ref={wrapper}>{content}</div>;
 }
