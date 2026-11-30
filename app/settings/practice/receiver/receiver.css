@@ -1,0 +1,47 @@
+.receiver-screen {
+  --receiver-red: #9c2629;
+  --receiver-muted: #605350;
+  width: min(100%, 560px);
+  background: #fdfaf8;
+  color: #241c1b;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+.receiver-screen .settings-header { margin-bottom: 4px; }
+.receiver-screen .settings-header h1 { font: 740 clamp(28px, 8vw, 38px)/1.05 "Segoe UI", system-ui, sans-serif; letter-spacing: -.04em; }
+.receiver-screen .settings-icon, .receiver-screen .settings-back { color: var(--receiver-red); }
+.receiver-screen :is(a, button):focus-visible { outline-color: var(--receiver-red); }
+.receiver-kicker { color: var(--receiver-muted); font-size: 13px; font-weight: 700; }
+.receiver-channels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin: 22px 0 16px; }
+.receiver-channels button { min-height: 48px; padding: 6px 4px; border-radius: 7px; text-align: center; font-size: 13px; font-weight: 700; }
+.receiver-channels button[aria-pressed="true"] { background: #f4e3de; color: var(--receiver-red); }
+
+.receiver-message { padding: clamp(15px, 4vw, 23px); border-radius: 10px; background: #f7eeeb; }
+.receiver-message-alert {
+  margin-bottom: 6px;
+  color: var(--receiver-red);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.receiver-message h2 { margin-bottom: 6px; font: 730 clamp(21px, 6vw, 28px)/1.12 "Segoe UI", system-ui, sans-serif; letter-spacing: -.025em; }
+.receiver-message-details { display: grid; gap: 7px; margin: 15px 0 0; }
+.receiver-message-details > div { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 5px 8px; }
+.receiver-message-details dt { color: var(--receiver-muted); font-size: 13px; font-weight: 700; }
+.receiver-message-details dd { min-width: 0; margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.receiver-message-details dd span { color: var(--receiver-muted); font-size: 12px; font-weight: 400; }
+.receiver-message a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 15px;
+  padding: 7px 11px;
+  border-radius: 7px;
+  background: var(--receiver-red);
+  color: #fff;
+  font-weight: 700;
+}
+.receiver-message a .settings-icon { color: currentColor; }
+.receiver-message-instructions { margin-top: 12px; color: var(--receiver-muted); font-size: 14px; }

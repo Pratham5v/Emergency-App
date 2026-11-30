@@ -38,6 +38,9 @@ export default function PracticePage() {
         <Link className="practice-guidelines-link" href="/settings/practice/guidelines">
           <SettingsIcon name="note" />Guidelines<SettingsIcon name="chevron" />
         </Link>
+        <Link className="practice-guidelines-link" href="/settings/practice/receiver">
+          <SettingsIcon name="people" />See what your contacts receive<SettingsIcon name="chevron" />
+        </Link>
       </nav>
       <div className="practice-drills">
         {drills.map(drill => (
