@@ -51,7 +51,8 @@ export function YellowSignal({ practice = false }: { practice?: boolean }) {
   const primaries = primaryContacts(participants);
   const primary = formatContactNames(primaries);
   const recipients = formatContactNames(participants);
-  const trip = useTripDetails() ?? defaultRoute;
+  const activeTrip = useTripDetails();
+  const trip = practice ? defaultRoute : activeTrip;
   const [ended, setEnded] = useState(false);
   const [message, setMessage] = useState("");
   const phase = schedule?.phase;
@@ -112,14 +113,14 @@ export function YellowSignal({ practice = false }: { practice?: boolean }) {
                 <Icon name="mic" />Push to talk
               </Link>}
             </div>
-            <div className="yellow-context-card">
+            {trip && <div className="yellow-context-card">
               <span className="yellow-context-icon"><Icon name="trip" /></span>
               <span>
                 <b>{trip.origin && <>{trip.origin} {"\u2192"} </>}{trip.destination}</b>
-                <small>{trip.origin ? "Planned route" : "Trip destination"}</small>
+                <small>{practice ? "Practice route" : "Active journey"}</small>
               </span>
               <span className="yellow-eta">ETA <time dateTime={trip.arrival}>{formatEta(trip.arrival)}</time></span>
-            </div>
+            </div>}
             <div className="yellow-context-card">
               <span className="yellow-context-icon"><Icon name="pin" /></span>
               <span><b>{primary ? `${primary} can see your location` : "Location sharing off"}</b><small>{primary ? "Shared until Yellow Signal ends" : "No recipients"}</small></span>
@@ -138,7 +139,7 @@ export function YellowSignal({ practice = false }: { practice?: boolean }) {
             </p>
           </section>
           <footer className="yellow-session-footer">
-            <Link href={practice ? "/settings" : "/"}>{practice ? "Back to Settings" : "Back to Home"}</Link>
+            <Link href={practice ? "/settings" : activeTrip ? "/trip" : "/"}>{practice ? "Back to Settings" : activeTrip ? "Back to Trip" : "Back to Home"}</Link>
             <button type="button" onClick={() => { setEnded(true); endYellowSignal(practice); }}>End Yellow Signal</button>
           </footer>
         </>

@@ -7,6 +7,10 @@
   --line: #d5d9cf;
   --red: #ad292a;
   --green: #24583f;
+  --yellow-action: #ffc329;
+  --yellow-action-hover: #ffcc46;
+  --yellow-action-border: #cf8e00;
+  --yellow-action-ink: #271a03;
   --sans: "Trebuchet MS", system-ui, sans-serif;
   --display: Bahnschrift, var(--sans);
 }

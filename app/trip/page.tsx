@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
-import { TabBar } from "../tab-bar";
-import { TripForm } from "./trip-form";
+import { Suspense } from "react";
+import { TripFlow, TripHome } from "./trip-flow";
+import "./trip.css";
 
-export const metadata: Metadata = { title: "Plan a trip" };
+export const metadata: Metadata = { title: "Trip" };
 
 export default function TripPage() {
   return (
-    <main className="screen tools-screen">
-      <h1>Plan a trip</h1>
-      <p className="tools-intro">Preview your destination and expected arrival.</p>
-      <TripForm />
-      <TabBar current="/trip" />
-    </main>
+    <Suspense fallback={<TripHome />}>
+      <TripFlow />
+    </Suspense>
   );
 }
