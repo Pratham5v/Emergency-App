@@ -4,15 +4,15 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { defaults, getPreferences } from "../settings/preferences";
 import { rememberAlertRecipients } from "../active-alert/alert-recipient";
-import { formatContactNames, primaryContacts } from "../quick-contact/contacts";
+import { formatContactNames } from "../quick-contact/contacts";
 import { endYellowSignal, getYellowContacts } from "../yellow-signal/session";
 
 export function SosCountdown() {
   const router = useRouter();
   const finished = useRef(false);
-  const recipients = useRef(primaryContacts(defaults.contacts));
+  const recipients = useRef(defaults.contacts);
   const [remaining, setRemaining] = useState(defaults.sosSeconds);
-  const [details, setDetails] = useState({ name: formatContactNames(primaryContacts(defaults.contacts)), message: defaults.sosMessage });
+  const [details, setDetails] = useState({ name: formatContactNames(defaults.contacts), message: defaults.sosMessage });
   const [callPreview, setCallPreview] = useState(false);
 
   const finish = useCallback((destination: "/" | "/active-alert") => {
@@ -34,7 +34,7 @@ export function SosCountdown() {
     const options = getPreferences();
     const fromYellow = new URLSearchParams(location.search).get("from") === "yellow";
     const contacts = (fromYellow ? getYellowContacts() : undefined) ?? options.contacts;
-    recipients.current = primaryContacts(contacts);
+    recipients.current = [...contacts];
     const name = formatContactNames(recipients.current);
     setDetails({ name, message: options.sosMessage });
     setRemaining(options.sosSeconds);
@@ -70,7 +70,7 @@ export function SosCountdown() {
         <div className="countdown-dial" role="timer" aria-label="Seconds until SOS">
           <span>{remaining}</span>
         </div>
-        <p>{details.name ? `${details.name} will receive your SOS and last known location.` : "No primary contacts are configured."}</p>
+        <p>{details.name ? `${details.name} will receive your SOS and last known location.` : "No trusted contacts are configured."}</p>
         <p className="countdown-message">{details.message}</p>
       </div>
 

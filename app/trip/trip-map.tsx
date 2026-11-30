@@ -3,6 +3,7 @@ import { sampleTrip, type TripDetails } from "./trip-details";
 
 const iconPaths = {
   arrow: "M4 12h15m-6-6 6 6-6 6",
+  mic: "M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zm-4 6a7 7 0 0 0 14 0m-7 7v3m-3 0h6",
   back: "M20 12H5m6-6-6 6 6 6",
   pin: "M20 10c0 5-8 10-8 10s-8-5-8-10a8 8 0 1 1 16 0Z M15 10a3 3 0 1 0-6 0 3 3 0 1 0 6 0",
   locate: "M12 2v4m0 12v4M2 12h4m12 0h4m-3 0a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-5 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",

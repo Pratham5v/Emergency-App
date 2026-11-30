@@ -55,7 +55,7 @@ export function AlertsEditor() {
   }
 
   const deliveryRules: { title: string; value: string; icon: SettingsIconName }[] = [
-    { title: "Red SOS", value: primary, icon: "bolt" },
+    { title: "Red SOS", value: recipients, icon: "bolt" },
     { title: "Yellow Signal starts", value: primary, icon: "shield" },
     { title: "Missed check-in", value: recipients, icon: "clock" },
   ];
@@ -95,7 +95,7 @@ export function AlertsEditor() {
         <h2 id="settings-sos-preview">SOS preview</h2>
         <button className="settings-preview" type="button" onClick={() => edit("sosMessage")} aria-label="Edit SOS message" aria-haspopup="dialog">
           <SettingsIcon name="note" />
-          <span><b>{primaries.length ? `To ${primary}` : primary}</b><span className="settings-preview-message">{sosMessage}</span></span>
+          <span><b>{contacts.length ? `To ${recipients}` : recipients}</b><span className="settings-preview-message">{sosMessage}</span></span>
           <SettingsIcon name="pencil" />
         </button>
       </section>

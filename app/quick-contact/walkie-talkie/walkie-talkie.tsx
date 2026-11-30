@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { primaryContacts, type ContactId } from "../contacts";
 import { usePreferences } from "../../settings/preferences";
@@ -12,12 +13,13 @@ type Recording = { target: Target; pointerId: number | null; startedAt: number; 
 export function WalkieTalkie() {
   const { contacts: savedContacts } = usePreferences();
   const { session } = useYellowSignal();
-  const [fromYellow, setFromYellow] = useState(false);
-  useEffect(() => { setFromYellow(new URLSearchParams(location.search).get("from") === "yellow"); }, []);
+  const params = useSearchParams();
+  const fromYellow = params.get("from") === "yellow";
   const contacts = (fromYellow ? session?.contacts : undefined) ?? savedContacts;
   const [selection, setTarget] = useState<Target | null>(null);
+  const defaultContact = contacts.find(contact => contact.id === params.get("contact")) ?? primaryContacts(contacts)[0] ?? contacts[0];
   const target = selection === "everyone" || contacts.some(contact => contact.id === selection) ?
-    selection ?? "" : (primaryContacts(contacts)[0] ?? contacts[0])?.id ?? "";
+    selection ?? "" : defaultContact?.id ?? "";
   function targetName(recipient: Target) {
     return recipient === "everyone" ? "everyone" : contacts.find(contact => contact.id === recipient)?.name ?? "the selected contact";
   }

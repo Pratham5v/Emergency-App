@@ -84,7 +84,8 @@ export function ContactsEditor() {
               <div id={`details-${contact.id}`} className="contact-setting-body" hidden={!isOpen}>
                 <h3>When they’re contacted</h3>
                 <ul className="contact-rule-list">
-                  {contact.priority === "primary" && <><li><SettingsIcon name="bolt" />Red SOS</li><li><SettingsIcon name="shield" />When Yellow Signal starts</li></>}
+                  <li><SettingsIcon name="bolt" />Red SOS</li>
+                  {contact.priority === "primary" && <li><SettingsIcon name="shield" />When Yellow Signal starts</li>}
                   <li><SettingsIcon name="clock" />Missed Yellow check-in</li>
                 </ul>
                 {contact.phone && <p className="contact-phone">{contact.phone}</p>}

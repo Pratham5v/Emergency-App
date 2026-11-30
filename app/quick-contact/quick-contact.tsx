@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { usePreferences } from "../settings/preferences";
 import { contactRole, contactNames, primaryContacts, type ContactId } from "./contacts";
@@ -16,11 +17,16 @@ function readShare() {
   return shareForPage;
 }
 
-export function QuickContact() {
+export function QuickContactFromUrl() {
+  const contact = useSearchParams().get("contact");
+  return <QuickContact key={contact ?? ""} initialContact={contact} />;
+}
+
+function QuickContact({ initialContact }: { initialContact: ContactId | null }) {
   const { contacts, messages } = usePreferences();
   const allContacts = contacts.map(contact => contact.id);
   const [selection, setSelected] = useState<ContactId[] | null>(null);
-  const defaultContact = primaryContacts(contacts)[0] ?? contacts[0];
+  const defaultContact = contacts.find(contact => contact.id === initialContact) ?? primaryContacts(contacts)[0] ?? contacts[0];
   const selected = (selection ?? (defaultContact ? [defaultContact.id] : [])).filter(id => allContacts.includes(id));
   const [share, setShare] = useState<LocationShare | null>(null);
   const [status, setStatus] = useState("");

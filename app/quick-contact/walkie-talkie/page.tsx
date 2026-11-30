@@ -11,7 +11,7 @@ export default function WalkieTalkiePage() {
     <main className="screen tools-screen">
       <Suspense fallback={<h1>Walkie-talkie</h1>}><VoiceHeading /></Suspense>
       <p className="tools-intro">Get someone’s attention with a short voice message.</p>
-      <WalkieTalkie />
+      <Suspense fallback={null}><WalkieTalkie /></Suspense>
       <TabBar current="/quick-contact" />
     </main>
   );

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { EmergencyReadiness } from "../emergency-readiness";
-import { AlertRecipient } from "./alert-recipient";
+import { AlertRecipient, RedAlertMapLink } from "./alert-recipient";
 import { AlertActions } from "./alert-actions";
 import "./incident.css";
 
@@ -21,8 +22,8 @@ export default function ActiveAlert() {
       <AlertRecipient />
 
       <div className="incident-location">
-        <div><p>Last location shared</p><b>Vishwavidyalaya Metro</b></div>
-        <time dateTime="18:42">6:42 PM</time>
+        <div><p>Last location shared · <time dateTime="18:42">6:42 PM</time></p><b>Vishwavidyalaya Metro</b></div>
+        <Suspense fallback={null}><RedAlertMapLink /></Suspense>
       </div>
 
       <div className="incident-recording">

@@ -1,37 +1,120 @@
 "use client";
 
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { contacts, formatContactNames, primaryContacts, type TrustedContact } from "../quick-contact/contacts";
-import { getPreferences } from "../settings/preferences";
+import { primaryContacts, type TrustedContact } from "../quick-contact/contacts";
+import { TripIcon } from "../trip/trip-map";
 
-const alertRecipients: { active?: TrustedContact[]; practice?: TrustedContact[] } = {};
+type AlertDelivery = { recipients: TrustedContact[]; startedAt: number; practice: boolean };
 
-export function rememberAlertRecipients(recipients: TrustedContact[], practice: boolean) {
-  alertRecipients[practice ? "practice" : "active"] = recipients;
+const alerts: { active?: AlertDelivery; practice?: AlertDelivery } = {};
+const emptyRecipients: TrustedContact[] = [];
+const deliverySteps = [0, 1_400, 3_000, 4_800, 6_400];
+const deliveryTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" });
+
+function isPracticeAlert() {
+  return new URLSearchParams(window.location.search).get("practice") === "1";
+}
+
+export function RedAlertMapLink() {
+  const practice = useSearchParams().get("practice") === "1";
+  return (
+    <Link className="alert-map-link" href={practice ? "/trip?from=red&practice=1" : "/trip?from=red"} aria-label="Open map">
+      <TripIcon name="pin" />
+    </Link>
+  );
+}
+
+export function rememberAlertRecipients(recipients: readonly TrustedContact[], practice: boolean) {
+  alerts[practice ? "practice" : "active"] = {
+    recipients: [...primaryContacts(recipients), ...recipients.filter(contact => contact.priority === "secondary")],
+    startedAt: performance.now(),
+    practice,
+  };
+}
+
+export function forgetAlertRecipients(practice: boolean) {
+  delete alerts[practice ? "practice" : "active"];
+}
+
+function useAlertDelivery() {
+  const [delivery, setDelivery] = useState<AlertDelivery | null>();
+  useEffect(() => { setDelivery(alerts[isPracticeAlert() ? "practice" : "active"] ?? null); }, []);
+  return delivery;
 }
 
 export function useAlertRecipients() {
-  const [recipients, setRecipients] = useState(() => primaryContacts(contacts));
-  useEffect(() => {
-    const practice = new URLSearchParams(location.search).get("practice") === "1";
-    setRecipients(alertRecipients[practice ? "practice" : "active"] ?? primaryContacts(getPreferences().contacts));
-  }, []);
-  return recipients;
+  return useAlertDelivery()?.recipients ?? emptyRecipients;
+}
+
+function getDeliveryStatus(contact: TrustedContact, first: TrustedContact, secondary: TrustedContact | undefined, step: number) {
+  if (step === 0) return { label: "Sending…", changedAt: 0, pending: true };
+  if (contact.id === first.id) {
+    return step >= 2 ? { label: "Acknowledged", changedAt: deliverySteps[2] } : { label: "Sent", changedAt: deliverySteps[1] };
+  }
+  if (contact.id === secondary?.id) {
+    if (step === 1) return { label: "Sending…", changedAt: 0, pending: true };
+    if (step < 4) return { label: "Retrying…", changedAt: deliverySteps[2], pending: true };
+    return { label: "Sent", changedAt: deliverySteps[4] };
+  }
+  return { label: "Sent", changedAt: deliverySteps[1] };
 }
 
 export function AlertRecipient() {
-  const recipients = useAlertRecipients();
-  const [first] = recipients;
-  const multiple = recipients.length > 1;
+  const delivery = useAlertDelivery();
+  const [step, setStep] = useState(0);
 
+  useEffect(() => {
+    if (!delivery?.recipients.length) return;
+    const update = () => {
+      const elapsed = performance.now() - delivery.startedAt;
+      setStep(deliverySteps.findLastIndex(delay => elapsed >= delay));
+    };
+    update();
+    const elapsed = performance.now() - delivery.startedAt;
+    const timers = deliverySteps.filter(delay => delay > elapsed)
+      .map(delay => window.setTimeout(update, Math.ceil(delay - elapsed)));
+    return () => timers.forEach(timer => window.clearTimeout(timer));
+  }, [delivery]);
+
+  const recipients = delivery?.recipients ?? emptyRecipients;
+  const [first] = recipients;
+  const secondary = recipients.find(contact => contact.priority === "secondary" && contact.id !== first?.id);
   return (
     <>
       <div className="incident-hero">
-        <h1>{multiple ? <>Contacts are<br />responding.</> : first ? <>{first.name} is<br />responding.</> : "Red Signal active"}</h1>
+        <h1>{first ? (step >= 3 ? <>{first.name} is<br />responding.</> : <>Alerting your<br />contacts.</>) : "Red Signal active"}</h1>
       </div>
-      <section className="activity-entry" aria-label="Alert activity">
-        <p className="activity-title">{first ? `${formatContactNames(recipients)} acknowledged your alert` : "No primary contacts configured"}</p>
-        {first && <p>Alert sent 6:43 PM · Acknowledged 6:44 PM</p>}
+      <section className="activity-entry" aria-label="Alert activity" aria-live="polite">
+        {delivery && first ? (
+          <ul className="incident-delivery-list">
+            {recipients.map(contact => {
+              const status = getDeliveryStatus(contact, first, secondary, step);
+              const timestamp = new Date(performance.timeOrigin + delivery.startedAt + status.changedAt);
+              return (
+                <li key={contact.id}>
+                  <div className="incident-delivery-shortcuts">
+                    <Link className="incident-delivery-contact" href={{ pathname: "/quick-contact", query: { contact: contact.id } }}>
+                      {contact.name}
+                      <TripIcon name="chevron" />
+                    </Link>
+                    <Link className="incident-delivery-voice" aria-label={`Push to talk with ${contact.name}`}
+                      href={{ pathname: "/quick-contact/walkie-talkie", query: { from: "red", contact: contact.id, ...(delivery.practice ? { practice: "1" } : {}) } }}>
+                      <TripIcon name="mic" />
+                    </Link>
+                  </div>
+                  <span className={status.pending ? "incident-delivery-pending" : undefined}>
+                    {status.pending && <span className="incident-delivery-spinner" aria-hidden="true" />}
+                    {status.label}
+                    <time dateTime={timestamp.toISOString()}>{deliveryTime.format(timestamp)}</time>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : delivery === null ? <p>No SOS has been sent.</p> :
+          delivery && <p>No trusted contacts configured.</p>}
       </section>
     </>
   );

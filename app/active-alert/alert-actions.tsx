@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useAlertRecipients } from "./alert-recipient";
+import { forgetAlertRecipients, useAlertRecipients } from "./alert-recipient";
 import { HelpMessage } from "../help-message";
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 
@@ -26,7 +26,11 @@ export function AlertActions() {
   const router = useRouter();
   const [firstRecipient] = useAlertRecipients();
   const recipient = firstRecipient?.name;
-  const closeAlert = () => router.replace(new URLSearchParams(location.search).get("practice") === "1" ? "/settings" : "/");
+  const closeAlert = () => {
+    const practice = new URLSearchParams(location.search).get("practice") === "1";
+    forgetAlertRecipients(practice);
+    router.replace(practice ? "/settings" : "/");
+  };
   const nearbyDialog = useRef<HTMLDialogElement>(null);
   const endDialog = useRef<HTMLDialogElement>(null);
   const track = useRef<HTMLDivElement>(null);
