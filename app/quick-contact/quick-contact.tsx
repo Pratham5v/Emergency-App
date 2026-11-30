@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { usePreferences } from "../settings/preferences";
+import { defaults, usePreferences } from "../settings/preferences";
 import { contactRole, contactNames, primaryContacts, type ContactId } from "./contacts";
 
 const shareDuration = 15;
@@ -17,13 +17,21 @@ function readShare() {
   return shareForPage;
 }
 
-export function QuickContactFromUrl() {
-  const contact = useSearchParams().get("contact");
-  return <QuickContact key={contact ?? ""} initialContact={contact} />;
+export function QuickContactFromUrl({ practice = false }: { practice?: boolean }) {
+  const params = useSearchParams();
+  const contact = params.get("contact");
+  const fromRed = practice && params.get("from") === "red";
+  return (
+    <>
+      <QuickContact key={contact ?? ""} initialContact={contact} practice={practice} fromRed={fromRed} />
+      {fromRed && <Link className="tool-back" href="/active-alert?practice=1">Back to practice SOS</Link>}
+    </>
+  );
 }
 
-function QuickContact({ initialContact }: { initialContact: ContactId | null }) {
-  const { contacts, messages } = usePreferences();
+function QuickContact({ initialContact, practice, fromRed }: { initialContact: ContactId | null; practice: boolean; fromRed: boolean }) {
+  const { contacts: savedContacts, messages } = usePreferences();
+  const contacts = practice && !savedContacts.length ? defaults.contacts : savedContacts;
   const allContacts = contacts.map(contact => contact.id);
   const [selection, setSelected] = useState<ContactId[] | null>(null);
   const defaultContact = contacts.find(contact => contact.id === initialContact) ?? primaryContacts(contacts)[0] ?? contacts[0];
@@ -32,17 +40,17 @@ function QuickContact({ initialContact }: { initialContact: ContactId | null }) 
   const [status, setStatus] = useState("");
   const recipients = contactNames(selected, contacts);
 
-  useEffect(() => { setShare(readShare()); }, []);
+  useEffect(() => { if (!practice) setShare(readShare()); }, [practice]);
 
   useEffect(() => {
     if (!share) return;
     const timer = window.setTimeout(() => {
-      shareForPage = null;
+      if (!practice) shareForPage = null;
       setShare(null);
       setStatus("Location sharing expired.");
     }, Math.max(0, share.endsAt - Date.now()));
     return () => window.clearTimeout(timer);
-  }, [share]);
+  }, [share, practice]);
 
   function toggleContact(id: ContactId) {
     setSelected(selected.includes(id) ? selected.filter(item => item !== id) : [...selected, id]);
@@ -51,7 +59,7 @@ function QuickContact({ initialContact }: { initialContact: ContactId | null }) 
 
   function toggleShare() {
     const next = share ? null : { recipients: selected, endsAt: Date.now() + shareDuration * 60_000 };
-    shareForPage = next;
+    if (!practice) shareForPage = next;
     setShare(next);
     setStatus(next ? "" : "Location sharing stopped.");
   }
@@ -80,26 +88,31 @@ function QuickContact({ initialContact }: { initialContact: ContactId | null }) 
       <p className="recipient-line">{recipients ? `To ${recipients}` : "Select at least one contact"}</p>
       <div className="contact-actions">
         <button type="button" className="tool-button primary-tool" disabled={selected.length !== 1}
-          onClick={() => setStatus(`Calling ${recipients}…`)}>
+          onClick={() => setStatus(practice ? `Practice call to ${recipients}. No call was placed.` : `Calling ${recipients}…`)}>
           {selected.length === 1 ? `Call ${recipients}` : "Call (select one)"}
         </button>
         <button type="button" className="tool-button" disabled={!share && !selected.length} onClick={toggleShare}>
           {share ? "Stop sharing" : <>Share live location<small>{shareDuration} min</small></>}
         </button>
       </div>
-      {share && <p className="sharing-status" role="status">Sharing your location with {contactNames(share.recipients, contacts) || "your selected contacts"} until {new Date(share.endsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.</p>}
+      {share && <p className="sharing-status" role="status">{practice ? "Practice sharing with " : "Sharing your location with "}{contactNames(share.recipients, contacts) || "your selected contacts"} until {new Date(share.endsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.</p>}
 
       <section className="quick-messages" aria-labelledby="quick-messages-title">
         <h2 id="quick-messages-title">Quick messages</h2>
         {messages.map((message, index) => (
           <button type="button" className="message-row" key={index} disabled={!selected.length}
-            onClick={() => setStatus(`Message sent to ${recipients}: “${message}”`)}>
+            onClick={() => setStatus(practice ? `Practice message for ${recipients}: “${message}”` : `Message sent to ${recipients}: “${message}”`)}>
             {message}<span aria-hidden="true">↗</span>
           </button>
         ))}
       </section>
 
-      <Link className="tool-button walk-entry" href="/quick-contact/walkie-talkie">Walkie-talkie <span aria-hidden="true">›</span></Link>
+      <Link className="tool-button walk-entry" href={practice ? {
+        pathname: "/quick-contact/walkie-talkie",
+        query: { practice: "1", from: fromRed ? "red" : "quick", ...(selected.length === 1 ? { contact: selected[0] } : {}) },
+      } : "/quick-contact/walkie-talkie"}>
+        {practice ? "Practice Push to Talk" : "Walkie-talkie"} <span aria-hidden="true">›</span>
+      </Link>
       <p className="tool-status" role="status">{status}</p>
     </div>
   );

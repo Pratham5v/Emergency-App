@@ -1,9 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { TrustedContact } from "../quick-contact/contacts";
-import { getPreferences } from "../settings/preferences";
+import { defaults, getPreferences } from "../settings/preferences";
 
 export const defaultCheckInMinutes = 3;
 export const responseWindowMs = 60_000;
+const practiceResponseWindowMs = 10_000;
 
 export type YellowSession = {
   intervalMinutes: number;
@@ -53,7 +54,8 @@ export function startYellowSignal(practice = false) {
   const intervalMinutes = readInterval();
   const options = getPreferences();
   writeSession({ intervalMinutes, checkInAt: Date.now() + (practice ? 5000 : intervalMinutes * 60_000),
-    practice, contacts: options.contacts, responseWindow: (practice ? 8 : options.responseSeconds) * 1000 }, practice);
+    practice, contacts: practice && !options.contacts.length ? defaults.contacts : options.contacts,
+    responseWindow: practice ? practiceResponseWindowMs : options.responseSeconds * 1000 }, practice);
 }
 
 export function confirmYellowCheckIn(session: YellowSession, practice = false) {

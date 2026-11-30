@@ -29,7 +29,7 @@ export function AlertActions() {
   const closeAlert = () => {
     const practice = new URLSearchParams(location.search).get("practice") === "1";
     forgetAlertRecipients(practice);
-    router.replace(practice ? "/settings" : "/");
+    router.replace(practice ? "/settings/practice/sos-result?outcome=ended" : "/");
   };
   const nearbyDialog = useRef<HTMLDialogElement>(null);
   const endDialog = useRef<HTMLDialogElement>(null);

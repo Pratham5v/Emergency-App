@@ -68,7 +68,12 @@ export function YellowSignal({ practice = false }: { practice?: boolean }) {
       {!session ? (
         <>
           <p className="yellow-closed-summary">{ended ? "The check-in timer and location sharing have stopped." : "Start a safety check-in from Home."}</p>
-          <div className="yellow-session-actions"><Link href={practice ? "/settings" : "/"} className="yellow-main-action">{practice ? "Back to Settings" : "Back to Home"}</Link></div>
+          <div className="yellow-session-actions">
+            {practice && <button className="yellow-main-action" type="button" onClick={() => { setEnded(false); setMessage(""); startYellowSignal(true); }}>Try again</button>}
+            <Link href={practice ? "/settings/practice" : "/"} className={practice ? undefined : "yellow-main-action"}>
+              {practice ? "Back to Practice Mode" : "Back to Home"}
+            </Link>
+          </div>
         </>
       ) : (
         <>
@@ -76,12 +81,14 @@ export function YellowSignal({ practice = false }: { practice?: boolean }) {
             {phase === "due" ? (
               <>
                 <h2 aria-live="polite">Are you okay?</h2>
-                <p>{reminders && <strong>Safety reminder. </strong>}Please check in now. {recipients ? `We’ll notify ${recipients} if you don’t answer.` : "Add a trusted contact for future check-ins."}</p>
+                <p>{reminders && <strong>Safety reminder. </strong>}{practice ? "Check in within 10 seconds to practise responding on time." :
+                  <>Please check in now. {recipients ? `We’ll notify ${recipients} if you don’t answer.` : "Add a trusted contact for future check-ins."}</>}</p>
               </>
             ) : phase === "missed" ? (
               <>
                 <h2 aria-live="polite">Check-in missed</h2>
-                <p>{practice ? "Practice check-in. No alert is sent." : recipients ? `Alert sent to ${recipients}, asking them to call you.` : "No trusted contacts were selected for this session."}</p>
+                <p>{practice ? `In a safety session, ${recipients} would be asked to call you. No practice alert is sent.` :
+                  recipients ? `Alert sent to ${recipients}, asking them to call you.` : "No trusted contacts were selected for this session."}</p>
                 <p>Next safety check-in {practice ? "in a few seconds" : nextCheckIn.toLowerCase()}.</p>
               </>
             ) : (
@@ -89,7 +96,8 @@ export function YellowSignal({ practice = false }: { practice?: boolean }) {
                 <p className="yellow-check-in-label">Next safety check-in</p>
                 <h2>{practice ? "In a few seconds" : nextCheckIn || `In ${session.intervalMinutes} ${session.intervalMinutes === 1 ? "minute" : "minutes"}`}</h2>
                 <p>{session.lastCheckIn === "late" && recipients ?
-                  `${recipients} ${participants.length === 1 ? "was" : "were"} notified that you checked in.` :
+                  (practice ? "Late check-in confirmed. In a safety session, your contacts would get an update." :
+                    `${recipients} ${participants.length === 1 ? "was" : "were"} notified that you checked in.`) :
                   session.lastCheckIn ? "Check-in confirmed." : "We\u2019ll ask if you\u2019re okay."}</p>
               </>
             )}
@@ -108,7 +116,7 @@ export function YellowSignal({ practice = false }: { practice?: boolean }) {
             <div className="yellow-contact-row">
               <span className="yellow-avatar" aria-hidden="true">{primary?.[0] ?? "–"}</span>
               <b>{primary ? `${primary} ${primaries.length > 1 ? "are" : "is"} with you` : "No primary contacts"}</b>
-              {primary && <Link href={practice ? "/quick-contact/walkie-talkie?practice=1" : "/quick-contact/walkie-talkie?from=yellow"}
+              {primary && <Link href={practice ? "/quick-contact/walkie-talkie?from=yellow&practice=1" : "/quick-contact/walkie-talkie?from=yellow"}
                 className="yellow-push-to-talk" aria-label="Push to talk">
                 <Icon name="mic" />
               </Link>}
@@ -122,7 +130,7 @@ export function YellowSignal({ practice = false }: { practice?: boolean }) {
                 <span className="yellow-eta">ETA <time dateTime={trip.arrival}>{formatEta(trip.arrival)}</time></span>
               </div>}
               <div className="yellow-location-row">
-                <b>{primary ? `Sharing location with ${primary}` : "Location sharing off"}</b>
+                <b>{primary ? `${practice ? "Practice sharing with" : "Sharing location with"} ${primary}` : "Location sharing off"}</b>
                 <Link className="alert-map-link" href={practice ? "/trip?from=yellow&practice=1" : "/trip?from=yellow"} aria-label="Open map">
                   <Icon name="pin" />
                 </Link>
@@ -138,11 +146,11 @@ export function YellowSignal({ practice = false }: { practice?: boolean }) {
               ))}
             </div>
             <p className="yellow-message-status" role="status">
-              {message && `Sent to ${primary}: “${message}”`}
+              {message && `${practice ? "Practice message for" : "Sent to"} ${primary}: “${message}”`}
             </p>
           </section>
           <footer className="yellow-session-footer">
-            <Link href={practice ? "/settings" : activeTrip ? "/trip" : "/"}>{practice ? "Back to Settings" : activeTrip ? "Back to Trip" : "Back to Home"}</Link>
+            <Link href={practice ? "/settings/practice" : activeTrip ? "/trip" : "/"}>{practice ? "Back to Practice Mode" : activeTrip ? "Back to Trip" : "Back to Home"}</Link>
             <button type="button" onClick={() => { setEnded(true); endYellowSignal(practice); }}>End Yellow Signal</button>
           </footer>
         </>

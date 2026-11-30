@@ -16,13 +16,13 @@ const home = "/trip";
 const plan = "/trip?step=plan";
 const review = "/trip?step=review";
 
-export function TripHome({ returnTo, returnLabel }: { returnTo?: string; returnLabel?: string }) {
+export function TripHome({ returnTo, returnLabel, practice = false }: { returnTo?: string; returnLabel?: string; practice?: boolean }) {
   return (
     <main className="screen trip-screen trip-home">
       <TripMap>
         <div className="trip-map-header">
           <h1 tabIndex={-1}>Trip</h1>
-          <span>No active journey</span>
+          <span>{practice ? "Practice map" : "No active journey"}</span>
         </div>
       </TripMap>
       <section className="trip-home-panel" aria-labelledby="trip-location">
@@ -30,11 +30,11 @@ export function TripHome({ returnTo, returnLabel }: { returnTo?: string; returnL
         <h2 id="trip-location">{sampleTrip.origin}</h2>
         <p>North Campus, Delhi</p>
         {returnTo && <Link className="trip-map-return" href={returnTo}><TripIcon name="back" />{returnLabel}</Link>}
-        <Link className="tool-button primary-tool trip-button trip-button-primary" href={plan} scroll={false}>
+        {!practice && <Link className="tool-button primary-tool trip-button trip-button-primary" href={plan} scroll={false}>
           Plan a journey <TripIcon name="arrow" />
-        </Link>
+        </Link>}
       </section>
-      <TabBar current="/trip" />
+      {!practice && <TabBar current="/trip" />}
     </main>
   );
 }
@@ -164,6 +164,8 @@ export function TripFlow() {
     window.scrollTo(0, 0);
     wrapper.current?.querySelector("h1")?.focus({ preventScroll: true });
   }, [screen]);
+
+  if (practice) return <TripHome practice returnTo={returnTo ?? "/settings/practice"} returnLabel={returnLabel ?? "Back to Practice Mode"} />;
 
   let content: ReactNode;
   if (journey?.status === "active" || screen === "review") {

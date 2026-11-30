@@ -16,6 +16,7 @@
 
 .incident .incident-banner svg { width: 27px; height: 27px; }
 .incident-hero { margin: 22px 0 16px; }
+.incident-practice-label { margin-bottom: 5px; color: var(--green); font-weight: 700; }
 .incident h1 { font: 650 42px/.99 var(--display); letter-spacing: -.035em; }
 .activity-entry { border-left: 2px solid #689576; padding-left: 12px; }
 .incident-delivery-list {

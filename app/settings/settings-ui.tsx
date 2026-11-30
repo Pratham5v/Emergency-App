@@ -36,10 +36,12 @@ export function SettingsIcon({ name }: { name: SettingsIconName }) {
   );
 }
 
-export function SettingsHeader({ title, back = false }: { title: string; back?: boolean }) {
+export function SettingsHeader({ title, back = false, backHref = "/settings", backLabel = "Back to Settings" }: {
+  title: string; back?: boolean; backHref?: string; backLabel?: string;
+}) {
   return (
     <header className={back ? "settings-header settings-subheader" : "settings-header"}>
-      {back && <Link className="settings-back" href="/settings" aria-label="Back to Settings"><SettingsIcon name="back" /></Link>}
+      {back && <Link className="settings-back" href={backHref} aria-label={backLabel}><SettingsIcon name="back" /></Link>}
       <h1>{title}</h1>
     </header>
   );

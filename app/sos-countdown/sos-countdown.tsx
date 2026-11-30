@@ -14,6 +14,7 @@ export function SosCountdown() {
   const [remaining, setRemaining] = useState(defaults.sosSeconds);
   const [details, setDetails] = useState({ name: formatContactNames(defaults.contacts), message: defaults.sosMessage });
   const [callPreview, setCallPreview] = useState(false);
+  const [practice, setPractice] = useState(false);
 
   const finish = useCallback((destination: "/" | "/active-alert") => {
     if (finished.current) return;
@@ -21,19 +22,23 @@ export function SosCountdown() {
     const params = new URLSearchParams(window.location.search);
     const fromYellow = params.get("from") === "yellow";
     const practice = params.get("practice") === "1";
-    if (fromYellow && destination === "/active-alert") endYellowSignal();
+    if (fromYellow && !practice && destination === "/active-alert") endYellowSignal();
     if (destination === "/active-alert") {
       rememberAlertRecipients(recipients.current, practice);
       router.replace(practice ? "/active-alert?practice=1" : destination);
     } else {
-      router.replace(practice ? "/settings" : fromYellow ? "/yellow-signal" : "/");
+      router.replace(practice ? "/settings/practice/sos-result?outcome=cancelled" : fromYellow ? "/yellow-signal" : "/");
     }
   }, [router]);
 
   useEffect(() => {
     const options = getPreferences();
-    const fromYellow = new URLSearchParams(location.search).get("from") === "yellow";
-    const contacts = (fromYellow ? getYellowContacts() : undefined) ?? options.contacts;
+    const params = new URLSearchParams(location.search);
+    const isPractice = params.get("practice") === "1";
+    const fromYellow = params.get("from") === "yellow";
+    const selected = (!isPractice && fromYellow ? getYellowContacts() : undefined) ?? options.contacts;
+    const contacts = isPractice && !selected.length ? defaults.contacts : selected;
+    setPractice(isPractice);
     recipients.current = [...contacts];
     const name = formatContactNames(recipients.current);
     setDetails({ name, message: options.sosMessage });
@@ -62,7 +67,7 @@ export function SosCountdown() {
     <main className="screen countdown-screen">
       <header className="countdown-banner">
         <span aria-hidden="true" />
-        Red Signal countdown
+        {practice ? "Practice SOS countdown" : "Red Signal countdown"}
       </header>
 
       <div className="countdown-body">
@@ -70,13 +75,14 @@ export function SosCountdown() {
         <div className="countdown-dial" role="timer" aria-label="Seconds until SOS">
           <span>{remaining}</span>
         </div>
-        <p>{details.name ? `${details.name} will receive your SOS and last known location.` : "No trusted contacts are configured."}</p>
+        <p>{details.name ? (practice ? `Practice alert for ${details.name}. No alert is sent.` :
+          `${details.name} will receive your SOS and last known location.`) : "No trusted contacts are configured."}</p>
         <p className="countdown-message">{details.message}</p>
       </div>
 
       <div className="countdown-actions" aria-label="Countdown actions">
         <p className="countdown-call-status" role="status">
-          {callPreview ? "Calling 112. The SOS countdown is still running." : null}
+          {callPreview ? (practice ? "Practice 112 call selected. The countdown is still running." : "Calling 112. The SOS countdown is still running.") : null}
         </p>
         <button type="button" className="countdown-send" onClick={() => finish("/active-alert")}>
           Send now

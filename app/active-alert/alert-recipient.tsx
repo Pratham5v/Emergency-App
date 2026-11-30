@@ -95,6 +95,7 @@ export function AlertRecipient() {
   return (
     <>
       <div className="incident-hero">
+        {delivery?.practice && <p className="incident-practice-label">Practice SOS</p>}
         <h1>{first ? (step >= 3 ? <>{first.name} is<br />responding.</> : <>Alerting your<br />contacts.</>) : "Red Signal active"}</h1>
       </div>
       <section className="activity-entry" aria-label="Alert activity">
@@ -106,7 +107,10 @@ export function AlertRecipient() {
               return (
                 <li key={contact.id}>
                   <div className="incident-delivery-shortcuts">
-                    <Link className="incident-delivery-contact" href={{ pathname: "/quick-contact", query: { contact: contact.id } }}>
+                    <Link className="incident-delivery-contact" href={{
+                      pathname: delivery.practice ? "/settings/practice/quick-contact" : "/quick-contact",
+                      query: { contact: contact.id, ...(delivery.practice ? { from: "red" } : {}) },
+                    }}>
                       {contact.name}
                       <TripIcon name="chevron" />
                     </Link>

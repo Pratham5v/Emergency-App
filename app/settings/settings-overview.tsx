@@ -8,9 +8,9 @@ import { savePreferences, usePreferences } from "./preferences";
 
 import { SettingsIcon, SettingsSheet } from "./settings-ui";
 
-type Panel = "location" | "notifications" | "practice" | "activation" | "privacy" | "accessibility";
+type Panel = "location" | "notifications" | "activation" | "privacy" | "accessibility";
 const titles: Record<Panel, string> = {
-  location: "Location access", notifications: "Notifications", practice: "Practice Mode",
+  location: "Location access", notifications: "Notifications",
   activation: "Activation", privacy: "Recording & privacy", accessibility: "Language & accessibility",
 };
 const permissionLabels = {
@@ -96,11 +96,11 @@ export function SettingsOverview() {
         </button>
       </section>
 
-      <button className="settings-practice" type="button" aria-haspopup="dialog" onClick={() => open("practice")}>
+      <Link className="settings-practice" href="/settings/practice">
         <span className="settings-tile-icon"><SettingsIcon name="practice" /></span>
         <span className="settings-row-copy"><b>Practice Mode</b><small>Rehearse SOS, check-ins and Push to talk</small></span>
         <SettingsIcon name="chevron" />
-      </button>
+      </Link>
 
       <section className="settings-section settings-preferences" aria-labelledby="safety-preferences">
         <h2 id="safety-preferences">Preferences</h2>
@@ -120,23 +120,6 @@ export function SettingsOverview() {
       </section>
 
       <SettingsSheet title={panel ? titles[panel] : null} onClose={close}>
-        {panel === "practice" && (
-          <div className="settings-sheet-stack">
-            <p>Rehearse without sending calls or alerts.</p>
-            <div className="settings-group">
-              <Link href="/sos-countdown?practice=1" className="settings-nav-row" onClick={close}>
-                <SettingsIcon name="bolt" /><span className="settings-row-copy"><b>Practice SOS</b><small>Start or cancel the countdown</small></span><SettingsIcon name="chevron" />
-              </Link>
-              <Link href="/settings/practice-check-in" className="settings-nav-row" onClick={close}>
-                <SettingsIcon name="clock" /><span className="settings-row-copy"><b>Practice a check-in</b><small>Respond or let the timer run out</small></span><SettingsIcon name="chevron" />
-              </Link>
-              <Link href="/quick-contact/walkie-talkie?practice=1" className="settings-nav-row" onClick={close}>
-                <SettingsIcon name="voice" /><span className="settings-row-copy"><b>Practice Push to talk</b><small>Record a short voice message</small></span><SettingsIcon name="chevron" />
-              </Link>
-            </div>
-            <p className="settings-note">Use a short voice message to get someone’s attention. Move to a call for the conversation.</p>
-          </div>
-        )}
         {panel === "location" && (
           <div className="settings-sheet-stack">
             <div className="settings-state"><SettingsIcon name="location" /><span>Device permission</span><b>{permissionLabels[locationState]}</b></div>
