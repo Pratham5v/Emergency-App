@@ -22,7 +22,6 @@ const icons = {
   sos: "M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 7v6m0 4h.01",
   mic: "M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zm-4 6a7 7 0 0 0 14 0m-7 7v3m-3 0h6",
   pin: "M19 10c0 4.5-7 10-7 10s-7-5.5-7-10a7 7 0 1 1 14 0zM10 10a2 2 0 1 0 4 0 2 2 0 0 0-4 0",
-  trip: "M8.5 6H17a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h8.5M3.5 6a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0m12 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0",
 } as const;
 
 function Icon({ name }: { name: keyof typeof icons }) {
@@ -98,7 +97,7 @@ export function YellowSignal({ practice = false }: { practice?: boolean }) {
 
           <div className="yellow-session-actions">
             <button className="yellow-main-action" type="button" onClick={() => confirmYellowCheckIn(session, practice)}>
-              <Icon name="check" />{phase === "due" || phase === "missed" ? "Continue the mentorship" : "Check in now"}
+              <Icon name="check" />{phase === "due" || phase === "missed" ? "Check in" : "Check in now"}
             </button>
             <Link href={practice ? "/sos-countdown?practice=1" : "/sos-countdown?from=yellow"} replace className="yellow-red-action">
               <Icon name="sos" />Activate Red SOS
@@ -106,27 +105,28 @@ export function YellowSignal({ practice = false }: { practice?: boolean }) {
           </div>
 
           <section className="yellow-context" aria-label="Session details">
-            <div className="yellow-context-card yellow-contact-card">
-              <span className="yellow-context-icon yellow-avatar" aria-hidden="true">{primary?.[0] ?? "–"}</span>
-              <span><b>{primary ? `${primary} ${primaries.length > 1 ? "are" : "is"} with you` : "No primary contacts"}</b><small>{primary ? (primaries.length > 1 ? "Primary contacts" : "Primary contact") : "Manage contacts in Settings"}</small></span>
-              {primary && <Link href={practice ? "/quick-contact/walkie-talkie?practice=1" : "/quick-contact/walkie-talkie?from=yellow"} className="yellow-push-to-talk">
-                <Icon name="mic" />Push to talk
+            <div className="yellow-contact-row">
+              <span className="yellow-avatar" aria-hidden="true">{primary?.[0] ?? "–"}</span>
+              <b>{primary ? `${primary} ${primaries.length > 1 ? "are" : "is"} with you` : "No primary contacts"}</b>
+              {primary && <Link href={practice ? "/quick-contact/walkie-talkie?practice=1" : "/quick-contact/walkie-talkie?from=yellow"}
+                className="yellow-push-to-talk" aria-label="Push to talk">
+                <Icon name="mic" />
               </Link>}
             </div>
-            {trip && <div className="yellow-context-card">
-              <span className="yellow-context-icon"><Icon name="trip" /></span>
-              <span>
-                <b>{trip.origin && <>{trip.origin} {"\u2192"} </>}{trip.destination}</b>
-                <small>{practice ? "Practice route" : "Active journey"}</small>
-              </span>
-              <span className="yellow-eta">ETA <time dateTime={trip.arrival}>{formatEta(trip.arrival)}</time></span>
-            </div>}
-            <div className="yellow-context-card">
-              <span className="yellow-context-icon"><Icon name="pin" /></span>
-              <span><b>{primary ? `${primary} can see your location` : "Location sharing off"}</b><small>{primary ? "Shared until Yellow Signal ends" : "No recipients"}</small></span>
-              <Link className="alert-map-link" href={practice ? "/trip?from=yellow&practice=1" : "/trip?from=yellow"} aria-label="Open map">
-                <Icon name="pin" />
-              </Link>
+            <div className="yellow-location-section">
+              {trip && <div className="yellow-route-row">
+                <div>
+                  <small>{practice ? "Practice route" : "Active journey"}</small>
+                  <b>{trip.origin && <>{trip.origin} {"\u2192"} </>}{trip.destination}</b>
+                </div>
+                <span className="yellow-eta">ETA <time dateTime={trip.arrival}>{formatEta(trip.arrival)}</time></span>
+              </div>}
+              <div className="yellow-location-row">
+                <b>{primary ? `Sharing location with ${primary}` : "Location sharing off"}</b>
+                <Link className="alert-map-link" href={practice ? "/trip?from=yellow&practice=1" : "/trip?from=yellow"} aria-label="Open map">
+                  <Icon name="pin" />
+                </Link>
+              </div>
             </div>
           </section>
 

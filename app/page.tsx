@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { EmergencyReadiness } from "./emergency-readiness";
 import { HomeTools } from "./home-tools";
+import { SosLink } from "./sos-link";
 import { TabBar } from "./tab-bar";
 import { ActiveTripLink } from "./trip/active-trip-link";
 import { YellowSignalEntry } from "./yellow-signal/yellow-entry";
@@ -19,10 +19,7 @@ export default function Home() {
 
       <div className="sos-area">
         <span className="ring" aria-hidden="true" />
-        <Link className="sos" href="/sos-countdown" aria-label="SOS, start countdown">
-          <strong>SOS</strong>
-          <span>Alert trusted contacts</span>
-        </Link>
+        <SosLink />
       </div>
 
       <section className="immediate-help" aria-labelledby="immediate-help-title">

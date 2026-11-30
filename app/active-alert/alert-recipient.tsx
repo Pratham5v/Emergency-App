@@ -12,6 +12,15 @@ const alerts: { active?: AlertDelivery; practice?: AlertDelivery } = {};
 const emptyRecipients: TrustedContact[] = [];
 const deliverySteps = [0, 1_400, 3_000, 4_800, 6_400];
 const deliveryTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" });
+const relativeTime = new Intl.RelativeTimeFormat("en", { style: "short" });
+
+function formatDeliveryAge(age: number) {
+  const minutes = Math.floor(age / 60_000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return relativeTime.format(-minutes, "minute");
+  if (minutes < 1_440) return relativeTime.format(-Math.floor(minutes / 60), "hour");
+  return relativeTime.format(-Math.floor(minutes / 1_440), "day");
+}
 
 function isPracticeAlert() {
   return new URLSearchParams(window.location.search).get("practice") === "1";
@@ -63,21 +72,23 @@ function getDeliveryStatus(contact: TrustedContact, first: TrustedContact, secon
 
 export function AlertRecipient() {
   const delivery = useAlertDelivery();
-  const [step, setStep] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
     if (!delivery?.recipients.length) return;
-    const update = () => {
-      const elapsed = performance.now() - delivery.startedAt;
-      setStep(deliverySteps.findLastIndex(delay => elapsed >= delay));
-    };
+    const update = () => setElapsed(performance.now() - delivery.startedAt);
     update();
     const elapsed = performance.now() - delivery.startedAt;
     const timers = deliverySteps.filter(delay => delay > elapsed)
       .map(delay => window.setTimeout(update, Math.ceil(delay - elapsed)));
-    return () => timers.forEach(timer => window.clearTimeout(timer));
+    const clock = window.setInterval(update, 1_000);
+    return () => {
+      timers.forEach(timer => window.clearTimeout(timer));
+      window.clearInterval(clock);
+    };
   }, [delivery]);
 
+  const step = deliverySteps.findLastIndex(delay => elapsed >= delay);
   const recipients = delivery?.recipients ?? emptyRecipients;
   const [first] = recipients;
   const secondary = recipients.find(contact => contact.priority === "secondary" && contact.id !== first?.id);
@@ -86,7 +97,7 @@ export function AlertRecipient() {
       <div className="incident-hero">
         <h1>{first ? (step >= 3 ? <>{first.name} is<br />responding.</> : <>Alerting your<br />contacts.</>) : "Red Signal active"}</h1>
       </div>
-      <section className="activity-entry" aria-label="Alert activity" aria-live="polite">
+      <section className="activity-entry" aria-label="Alert activity">
         {delivery && first ? (
           <ul className="incident-delivery-list">
             {recipients.map(contact => {
@@ -104,10 +115,14 @@ export function AlertRecipient() {
                       <TripIcon name="mic" />
                     </Link>
                   </div>
-                  <span className={status.pending ? "incident-delivery-pending" : undefined}>
-                    {status.pending && <span className="incident-delivery-spinner" aria-hidden="true" />}
-                    {status.label}
-                    <time dateTime={timestamp.toISOString()}>{deliveryTime.format(timestamp)}</time>
+                  <span className="incident-delivery-result">
+                    <span aria-live="polite" className={status.pending ? "incident-delivery-pending" : undefined}>
+                      {status.pending && <span className="incident-delivery-spinner" aria-hidden="true" />}
+                      {status.label}
+                    </span>
+                    {!status.pending && <time dateTime={timestamp.toISOString()} title={deliveryTime.format(timestamp)}>
+                      {formatDeliveryAge(elapsed - status.changedAt)}
+                    </time>}
                   </span>
                 </li>
               );

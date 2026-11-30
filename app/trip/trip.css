@@ -20,10 +20,7 @@
 
 .trip-screen h1:focus { outline: none; }
 .trip-screen .trip-icon { width: 21px; height: 21px; flex: none; }
-.trip-screen .tab-bar {
-  margin-inline: var(--trip-inset);
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
-}
+.trip-screen .tab-bar { margin-inline: var(--trip-inset); }
 
 .trip-map {
   position: relative;
